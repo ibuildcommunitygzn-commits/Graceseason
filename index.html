@@ -337,6 +337,11 @@ nav .btn,nav a{white-space:nowrap}
  .pill{font-size:11px;padding:7px 14px}
  .hero .round{width:44px;height:44px}.hero #prev{left:8px}.hero #next{right:8px}
 }
+
+.or{display:flex;align-items:center;gap:12px;color:#ab9ccc;font-size:13px;text-transform:uppercase;letter-spacing:.14em}
+.or::before,.or::after{content:'';flex:1;height:1px;background:#2e1d55}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#1f1f1f;border-color:#fff;border-radius:99px;padding:11px;font-weight:600}
+.gbtn:hover{background:#f1ecff}
 @media (prefers-reduced-motion:reduce){.hung .garment,.motes,.halo,#bTog img,.wave{animation:none}}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;transition-delay:0s!important;scroll-behavior:auto!important}}
 </style>
@@ -435,6 +440,8 @@ nav .btn,nav a{white-space:nowrap}
       <label>Email<input id="atEmail" type="email" autocomplete="email" required></label>
       <label>Password<input id="atPass" type="password" minlength="8" autocomplete="current-password" required></label>
       <button class="btn solid" id="atGo" type="submit">Sign in</button>
+      <div class="or" id="atOr"><span>or</span></div>
+      <button class="btn gbtn" id="atGoogle" type="button"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.5 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4-13.5-9.8l-7.9 6.1C6.500 42.600 14.600 48 24 48z"/></svg> Continue with Google</button>
       <p id="atMsg" role="status"></p>
     </form>
   </div>
@@ -753,7 +760,8 @@ async function init(){
    $('#anote').textContent='Changes save to the shared database and appear for every visitor.';
    db.doc('settings/shop').onSnapshot(d=>applyShop(d.data()),()=>{$('#shopmsg').textContent='Shop details could not load. Reload before editing them.';$('#shopsave').disabled=true});
    db.collection('products').onSnapshot(s=>{items=sortItems(s.docs.map(d=>({...d.data(),id:d.id})));
-    emptyDb=!items.length;if(emptyDb)items=SAMPLES.map(p=>({...p}));$('#seedBtn').hidden=!emptyDb;render()},()=>{$('#caption b').textContent='The collection could not load';$('#caption span').textContent='Reload the page to try again.'});
+    emptyDb=!items.length;if(emptyDb)items=SAMPLES.map(p=>({...p}));$('#seedBtn').hidden=!emptyDb;render()},e=>{console.warn('Firestore products unavailable:',e&&e.code);items=SAMPLES.map(p=>({...p}));emptyDb=false;$('#seedBtn').hidden=true;
+     $('#anote').textContent='The database could not be reached, so the starter collection is shown. In Firebase, check that Firestore is created and the rules are published.';render()});
    firebase.auth().onAuthStateChanged(async u=>{
     acct={user:u,prof:null};
     if(u){try{acct.prof=(await db.doc('users/'+u.uid).get()).data()||null}catch{}}
@@ -778,38 +786,69 @@ function paintAccount(){
  $('#signBtn').textContent=u?'Sign out':'Sign in';
  if(p?.role==='executive'&&p.status==='pending'&&!sessionStorage.getItem('gs-pend')){sessionStorage.setItem('gs-pend','1');openAcct('in');$('#atMsg').className='ok';$('#atMsg').textContent='Signed in. Your executive registration is waiting for the IT admin to approve it.'}
  if(u&&p?.name&&!$('#oname').value)$('#oname').value=p.name;
+ if(u&&!p&&!creating&&db&&$('#acct').dataset.mode!=='finish'){openAcct('in');setAcct('finish');$('#atName').value=u.displayName||'';$('#atMsg').textContent='Choose how you are using Graceseason to finish your account.'}
 }
 function openAcct(m){
  if(!db){alert('Accounts need Firebase connected. Add your keys to firebase-config.js.');return}
- setAcct(m||'in');$('#acct').hidden=false;document.body.style.overflow='hidden';$('#atEmail').focus()}
+ $('#atForm').elements.kind.value='customer';setAcct(m||'in');$('#acct').hidden=false;document.body.style.overflow='hidden';$('#atEmail').focus()}
 function closeAcct(){$('#acct').hidden=true;if($('#viewer').hidden&&$('#admin').hidden)document.body.style.overflow=''}
+function errText(err){
+ const c=(err&&err.code||'').replace('auth/','');
+ const m={'configuration-not-found':'Sign-in is not switched on in Firebase yet. In Firebase, open Authentication, press Get started and enable Email/Password.',
+  'operation-not-allowed':'This sign-in method is not switched on in Firebase yet. Enable it under Authentication, Sign-in method.',
+  'email-already-in-use':'That email already has an account. Use the Sign in tab.',
+  'invalid-credential':'The email or password is wrong.','wrong-password':'The email or password is wrong.','user-not-found':'The email or password is wrong.',
+  'invalid-email':'Enter a valid email address.','weak-password':'Use a password of at least 8 characters.',
+  'too-many-requests':'Too many tries. Wait a little and try again.','network-request-failed':'No internet connection. Try again.',
+  'unauthorized-domain':'This website address is not allowed yet. In Firebase, open Authentication, Settings, Authorized domains and add it.',
+  'popup-blocked':'Your browser blocked the Google window. Allow pop-ups for this site and try again.',
+  'permission-denied':'Your account could not be saved. The Firestore rules may not be published yet.'};
+ if(c==='popup-closed-by-user'||c==='cancelled-popup-request')return '';
+ return m[c]||(err&&err.message)||'Something went wrong. Try again.'}
 function setAcct(m){
- const up=m==='up';$('#atIn').setAttribute('aria-pressed',!up);$('#atUp').setAttribute('aria-pressed',up);
- $('#atTitle').textContent=up?'Create account':'Sign in';$('#atGo').textContent=up?'Sign up':'Sign in';
- ['atType','atNameWrap','atPhoneWrap'].forEach(i=>$('#'+i).hidden=!up);
+ const up=m==='up',fin=m==='finish';
+ $('#atIn').setAttribute('aria-pressed',m==='in');$('#atUp').setAttribute('aria-pressed',up);
+ $('.atabs').hidden=fin;
+ $('#atTitle').textContent=fin?'Finish sign up':up?'Create account':'Sign in';
+ $('#atGo').textContent=fin?'Finish':up?'Sign up':'Sign in';
+ ['atType','atNameWrap','atPhoneWrap'].forEach(i=>$('#'+i).hidden=!(up||fin));
+ [$('#atEmail').parentElement,$('#atPass').parentElement,$('#atOr'),$('#atGoogle')].forEach(el=>el.hidden=fin);
  $('#atPass').autocomplete=up?'new-password':'current-password';$('#atMsg').textContent='';$('#atMsg').className='';$('#acct').dataset.mode=m}
+async function googleGo(){
+ if(!db)return;const msg=$('#atMsg');msg.className='';msg.textContent='';
+ try{
+  const r=await firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider());
+  const snap=await db.doc('users/'+r.user.uid).get();
+  if(snap.exists){acct={user:r.user,prof:snap.data()};paintAccount();closeAcct()}
+  else{acct={user:r.user,prof:null};setAcct('finish');$('#atName').value=r.user.displayName||'';$('#atName').focus()}
+ }catch(err){msg.textContent=errText(err)}
+}
+$('#atGoogle').onclick=googleGo;
 $('#atIn').onclick=()=>setAcct('in');$('#atUp').onclick=()=>setAcct('up');$('#atClose').onclick=closeAcct;
 $('#acct').addEventListener('click',e=>{if(e.target.id==='acct')closeAcct()});
 $('#signBtn').onclick=()=>{if(acct.user){sessionStorage.removeItem('gs-pend');firebase.auth().signOut()}else openAcct('in')};
 $('#footJoin').onclick=e=>{e.preventDefault();openAcct('up')};
 $('#atForm').addEventListener('submit',async e=>{
- e.preventDefault();const up=$('#acct').dataset.mode==='up',msg=$('#atMsg');msg.className='';msg.textContent='';
- const email=clean($('#atEmail').value),pass=$('#atPass').value;
- if(!email||pass.length<8){msg.textContent='Enter your email and a password of at least 8 characters.';return}
+ e.preventDefault();const mode=$('#acct').dataset.mode,msg=$('#atMsg');msg.className='';msg.textContent='';
+ const kind=$('#atForm').elements.kind.value,name=clean($('#atName').value);
+ const mk=email=>({name,email,phone:clean($('#atPhone').value),role:kind,status:kind==='executive'?'pending':'approved',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+ const done=prof=>{acct.prof=prof;paintAccount();
+  if(kind==='executive'){msg.className='ok';msg.textContent='Registered. The IT admin must approve you before you can see sales.';sessionStorage.setItem('gs-pend','1')}else closeAcct()};
  $('#atGo').disabled=true;
  try{
-  if(up){
-   const name=clean($('#atName').value),kind=$('#atForm').elements.kind.value;
-   if(!name){msg.textContent='Enter your full name.';$('#atGo').disabled=false;return}
-   const c=await firebase.auth().createUserWithEmailAndPassword(email,pass);
-   const prof={name,email,phone:clean($('#atPhone').value),role:kind,status:kind==='executive'?'pending':'approved',createdAt:firebase.firestore.FieldValue.serverTimestamp()};
-   await db.doc('users/'+c.user.uid).set(prof);
-   acct={user:c.user,prof};paintAccount();
-   if(kind==='executive'){msg.className='ok';msg.textContent='Registered. The IT admin must approve you before you can see sales.';sessionStorage.setItem('gs-pend','1')}
-   else closeAcct();
+  if(mode==='finish'){
+   if(!name){msg.textContent='Enter your full name.';return}
+   const u=firebase.auth().currentUser,prof=mk(u.email||'');await db.doc('users/'+u.uid).set(prof);done(prof);return}
+  const email=clean($('#atEmail').value),pass=$('#atPass').value;
+  if(!email||pass.length<8){msg.textContent='Enter your email and a password of at least 8 characters.';return}
+  if(mode==='up'){
+   if(!name){msg.textContent='Enter your full name.';return}
+   creating=true;
+   const c=await firebase.auth().createUserWithEmailAndPassword(email,pass),prof=mk(email);
+   acct={user:c.user,prof:null};await db.doc('users/'+c.user.uid).set(prof);creating=false;done(prof);
   }else{await firebase.auth().signInWithEmailAndPassword(email,pass);closeAcct()}
- }catch(err){msg.textContent=(err.code||err.message||'Something went wrong').replace('auth/','').replace(/-/g,' ')}
- $('#atGo').disabled=false;
+ }catch(err){creating=false;msg.textContent=errText(err)}
+ finally{$('#atGo').disabled=false}
 });
 
 $('#seedBtn').onclick=async()=>{
