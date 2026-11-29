@@ -1,0 +1,68 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function prof() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function hasProf() { return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)); }
+    function isAdmin() { return hasProf() && prof().role == 'admin' && prof().status == 'approved'; }
+    function isStaff() { return hasProf() && prof().status == 'approved' && (prof().role == 'admin' || prof().role == 'executive'); }
+    function validOrder(d) {
+      return d.qty is int && d.qty > 0 && d.qty <= 100
+        && d.customer is string && d.customer.size() <= 100
+        && d.location is string && d.location.size() <= 200
+        && d.item is string && d.item.size() <= 120;
+    }
+
+    // Anyone can sign up as a customer (active) or an executive (PENDING until the IT admin approves).
+    // Nobody can create themselves as admin; that is only done in the Firebase console.
+    match /users/{uid} {
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name','email','phone','role','status','createdAt'])
+        && ((request.resource.data.role == 'executive' && request.resource.data.status == 'pending')
+         || (request.resource.data.role == 'customer' && request.resource.data.status == 'approved'));
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow update, delete: if isAdmin();
+    }
+
+    // Catalogue: public to read. IT admin edits everything.
+    // Approved executives may change ONLY price and stock.
+    match /products/{id} {
+      allow read: if true;
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin()
+        || (isStaff() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['price','stock']));
+    }
+
+    // WhatsApp and payment details: public to read, IT admin only to change.
+    match /settings/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Orders: customers (not signed in) can log an order; staff read and manage them.
+    match /orders/{id} {
+      allow create: if (
+          request.resource.data.keys().hasOnly(['itemId','item','size','qty','customer','location','price','total','status','createdAt'])
+          && request.resource.data.status == 'new' && validOrder(request.resource.data))
+        || (isStaff()
+          && request.resource.data.keys().hasOnly(['itemId','item','size','qty','customer','location','price','total','status','createdAt','source'])
+          && request.resource.data.status in ['new','confirmed','paid','delivered','cancelled']
+          && validOrder(request.resource.data));
+      allow read: if isStaff();
+      allow update: if isStaff()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['new','confirmed','paid','delivered','cancelled'];
+      allow delete: if isAdmin();
+    }
+
+    // Expenses: staff add and read; only the IT admin can correct or delete.
+    match /expenses/{id} {
+      allow read: if isStaff();
+      allow create: if isStaff()
+        && request.resource.data.keys().hasOnly(['what','amount','note','by','createdAt'])
+        && request.resource.data.amount is number && request.resource.data.amount > 0;
+      allow update, delete: if isAdmin();
+    }
+  }
+}

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Graceseason Apparel · Staff area</title>
+<link href="https://fonts.googleapis.com/css2?family=Italiana&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--room:#07040f;--mist:#f4f0fb;--ink:#0a0f0b;--brass:#a78bfa;--green:#5b2bd0;--line:#ddd5ee;--bad:#a4241b;--display:'Italiana',Georgia,serif;--body:'Figtree',system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}body{font-family:var(--body);background:var(--mist);color:var(--ink);line-height:1.5}
+header{background:var(--room);color:#fff;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px clamp(16px,4vw,48px);border-bottom:3px solid var(--brass)}
+.brand{font-family:var(--display);font-size:26px;color:#c4a7ff;text-decoration:none}.brand small{font-family:var(--body);font-size:13px;color:var(--brass);margin-left:6px}
+header a,header button{color:#fff}header nav{display:flex;gap:14px;align-items:center;font-size:14px}
+main{max-width:1080px;margin:0 auto;padding:22px clamp(14px,3vw,32px) 60px}
+h2{font-family:var(--display);font-weight:400;color:var(--green);font-size:30px;margin-bottom:10px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:18px}
+label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:500;flex:1;min-width:130px}
+input,select,button{font:inherit;color:inherit}
+input,select{border:1px solid #c2b4e4;border-radius:8px;padding:9px 11px;background:#fff;width:100%}
+button{cursor:pointer;border:1px solid #b9a8e0;background:#fff;border-radius:99px;padding:8px 18px}
+button.solid{background:var(--green);border-color:var(--green);color:#c4a7ff;font-weight:500}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:10px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.tabs button[aria-pressed=true]{background:var(--green);color:#c4a7ff;border-color:var(--green)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:var(--mist);border-radius:10px;padding:12px}.stat b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.stat span{font-size:13px;color:#4a5b53}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td input{min-width:80px;padding:6px 8px}.msg{min-height:22px;font-size:14px;color:var(--bad)}.ok{color:var(--green)}
+[hidden]{display:none!important}.bar{height:10px;background:var(--green);border-radius:6px;min-width:3px}
+:focus-visible{outline:2px solid #a88414;outline-offset:2px}
+</style>
+</head>
+<body>
+<header><a class="brand" href="index.html">graceseason<small>Staff area</small></a>
+<nav><a href="index.html">Back to shop</a><span id="who"></span><button id="out" hidden>Sign out</button></nav></header>
+<main>
+
+<section id="auth" class="card" hidden>
+  <h2>Staff area</h2>
+  <p id="authMsg" class="msg" role="status"></p>
+  <p style="margin:8px 0 14px">Sign in or sign up from the shop page. Executives choose "An executive" when signing up and wait for the IT admin to approve them.</p>
+  <a class="solid" href="index.html" style="display:inline-block;text-decoration:none;border-radius:99px;padding:9px 20px;background:var(--green);color:#c4a7ff">Go to the shop to sign in</a>
+</section>
+
+<section id="pending" class="card" hidden><h2 id="pTitle">Waiting for approval</h2><p id="pText">Your registration was received. The IT admin must approve it before you can see sales.</p></section>
+
+<div id="app" hidden>
+  <div class="tabs" id="tabs"></div>
+
+  <section id="p-sales" class="card">
+    <h2>Sales report</h2>
+    <div class="row"><label>From<input type="date" id="fFrom"></label><label>To<input type="date" id="fTo"></label></div>
+    <div class="stats">
+      <div class="stat"><b id="sOrders">0</b><span>Orders (not cancelled)</span></div>
+      <div class="stat"><b id="sRev">0</b><span>Order value</span></div>
+      <div class="stat"><b id="sPaid">0</b><span>Paid or delivered</span></div>
+      <div class="stat"><b id="sExp">0</b><span>Expenses</span></div>
+      <div class="stat"><b id="sNet">0</b><span>Paid minus expenses</span></div>
+    </div>
+    <h3 style="font-size:16px;margin:10px 0">Best sellers</h3><div id="top"></div>
+  </section>
+
+  <section id="p-orders" class="card" hidden>
+    <h2>Orders</h2>
+    <p style="font-size:14px;margin-bottom:10px">Orders appear here when a customer taps "Order on WhatsApp". Confirm the total on WhatsApp, then set the status. Check your MoMo or bank history before marking an order paid.</p>
+    <div class="row"><label>Status<select id="oStatus"><option value="">All</option><option>new</option><option>confirmed</option><option>paid</option><option>delivered</option><option>cancelled</option></select></label><label>Search<input id="oText" placeholder="item, customer, place"></label></div>
+    <div class="scroll"><table><thead><tr><th>Date</th><th>Item</th><th>Size</th><th>Qty</th><th>Customer</th><th>Place</th><th>Total</th><th>Status</th></tr></thead><tbody id="orders"></tbody></table></div>
+    <h3 style="font-size:16px;margin:18px 0 8px">Record an order manually</h3>
+    <form class="row" id="mForm"><label>Item<input name="item" required maxlength="120"></label><label>Size<input name="size" maxlength="20"></label><label>Qty<input name="qty" type="number" min="1" max="100" value="1" required></label><label>Price each (GH₵)<input name="price" type="number" min="0" step="0.01" required></label><label>Customer<input name="customer" maxlength="100"></label><label>Place<input name="location" maxlength="200"></label><button class="solid">Add order</button></form>
+    <p class="msg" id="mMsg" role="status"></p>
+  </section>
+
+  <section id="p-stock" class="card" hidden>
+    <h2>Stock and prices</h2>
+    <p style="font-size:14px;margin-bottom:10px">Executives can change price and stock only. Clothing details and payment numbers stay with the IT admin. Leave stock blank if you do not track it.</p>
+    <div class="scroll"><table><thead><tr><th>Piece</th><th>Collection</th><th>Price (GH₵)</th><th>Stock</th><th></th></tr></thead><tbody id="stock"></tbody></table></div>
+    <p class="msg" id="stMsg" role="status"></p>
+  </section>
+
+  <section id="p-exp" class="card" hidden>
+    <h2>Expenses</h2>
+    <form class="row" id="eForm"><label>What for<input name="what" required maxlength="120"></label><label>Amount (GH₵)<input name="amount" type="number" min="0.01" step="0.01" required></label><label>Note<input name="note" maxlength="200"></label><button class="solid">Add expense</button></form>
+    <p class="msg" id="eMsg" role="status"></p>
+    <div class="scroll"><table><thead><tr><th>Date</th><th>What</th><th>Amount</th><th>Note</th><th>By</th></tr></thead><tbody id="exps"></tbody></table></div>
+  </section>
+
+  <section id="p-people" class="card" hidden>
+    <h2>Executive registrations</h2>
+    <div class="scroll"><table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Status</th><th></th></tr></thead><tbody id="users"></tbody></table></div>
+  </section>
+</div>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>'GH₵ '+(Number(n)||0).toLocaleString('en-GH',{minimumFractionDigits:2,maximumFractionDigits:2});
+const STATUS=['new','confirmed','paid','delivered','cancelled'];
+const ok=window.FIREBASE_CONFIG&&!/YOUR_/.test(window.FIREBASE_CONFIG.apiKey||'YOUR_');
+let auth,db,mode='in',unsubs=[],orders=[],exps=[],prods=[],me=null,tab='sales';
+const view=n=>{['auth','pending'].forEach(i=>$('#'+i).hidden=i!==n);$('#app').hidden=n!=='app'};
+if(!ok){view('auth');$('#authMsg').textContent='Firebase is not connected yet. Add your keys to firebase-config.js.'}
+else{
+ firebase.initializeApp(window.FIREBASE_CONFIG);auth=firebase.auth();db=firebase.firestore();
+ $('#out').onclick=()=>auth.signOut();
+ auth.onAuthStateChanged(async u=>{
+  unsubs.forEach(f=>f());unsubs=[];$('#out').hidden=!u;$('#who').textContent=u?u.email:'';
+  if(!u)return view('auth');
+  try{me=(await db.doc('users/'+u.uid).get()).data()}catch{me=null}
+  if(!me){view('auth');$('#authMsg').textContent='This account has no profile yet.';return}
+  if(me.role==='customer'){view('pending');$('#pTitle').textContent='Staff only';$('#pText').textContent='This area is for executives and the IT admin. Your customer account can order from the shop.';return}
+  if(me.status!=='approved'){unsubs.push(db.doc('users/'+u.uid).onSnapshot(d=>{if(d.data()?.status==='approved')location.reload()}));$('#pTitle').textContent=me.status==='rejected'?'Registration declined':'Waiting for approval';$('#pText').textContent=me.status==='rejected'?'The IT admin did not approve this registration.':'Your registration was received. The IT admin must approve it before you can see sales.';return view('pending')}
+  start(me.role==='admin');
+ });
+}
+
+function start(isAdmin){
+ view('app');
+ const tabs=[['sales','Sales report'],['orders','Orders'],['stock','Stock and prices'],['exp','Expenses'],...(isAdmin?[['people','Executives']]:[])];
+ $('#tabs').replaceChildren(...tabs.map(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.dataset.k=k;b.onclick=()=>show(k);return b}));
+ show(tab);
+ unsubs.push(db.collection('orders').orderBy('createdAt','desc').onSnapshot(s=>{orders=s.docs.map(d=>({id:d.id,...d.data()}));drawOrders();drawSales()},()=>{}));
+ unsubs.push(db.collection('products').onSnapshot(s=>{prods=s.docs.map(d=>({id:d.id,...d.data()}));drawStock()},()=>{}));
+ unsubs.push(db.collection('expenses').orderBy('createdAt','desc').onSnapshot(s=>{exps=s.docs.map(d=>({id:d.id,...d.data()}));drawExps();drawSales()},()=>{}));
+ if(isAdmin)unsubs.push(db.collection('users').onSnapshot(s=>{
+  $('#users').innerHTML=s.docs.filter(d=>d.data().role==='executive').map(d=>{const u=d.data();
+   return `<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td>${esc(u.phone)}</td><td>${esc(u.status)}</td><td><button class="solid" data-u="${d.id}" data-s="approved">Approve</button> <button data-u="${d.id}" data-s="rejected">Reject</button></td></tr>`}).join('')||'<tr><td colspan="5">No executives have registered yet.</td></tr>'}));
+}
+function show(k){tab=k;['sales','orders','stock','exp','people'].forEach(x=>$('#p-'+x).hidden=x!==k);[...$('#tabs').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k))}
+
+const inRange=o=>{const d=(o.createdAt?.toDate?.()||null);const f=$('#fFrom').value,t=$('#fTo').value;
+ if(!f&&!t)return true;if(!d)return false;return(!f||d>=new Date(f))&&(!t||d<=new Date(t+'T23:59:59'))};
+['#fFrom','#fTo'].forEach(q=>$(q).oninput=drawSales);
+function drawSales(){
+ const os=orders.filter(o=>o.status!=='cancelled'&&inRange(o)),ex=exps.filter(inRange);
+ const rev=os.reduce((t,o)=>t+(o.total||0),0),paid=os.filter(o=>['paid','delivered'].includes(o.status)).reduce((t,o)=>t+(o.total||0),0),cost=ex.reduce((t,e)=>t+(e.amount||0),0);
+ $('#sOrders').textContent=os.length;$('#sRev').textContent=money(rev);$('#sPaid').textContent=money(paid);$('#sExp').textContent=money(cost);$('#sNet').textContent=money(paid-cost);
+ const m={};os.forEach(o=>m[o.item]=(m[o.item]||0)+(o.qty||0));
+ const top=Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,8),max=top[0]?.[1]||1;
+ $('#top').innerHTML=top.map(([n,q])=>`<div style="display:grid;grid-template-columns:minmax(120px,1.4fr) 3fr 40px;gap:10px;align-items:center;margin:6px 0;font-size:14px"><span>${esc(n)}</span><div class="bar" style="width:${Math.max(3,q/max*100)}%"></div><b>${q}</b></div>`).join('')||'<p style="font-size:14px">No orders in this period yet.</p>';
+}
+['#oStatus','#oText'].forEach(q=>$(q).oninput=drawOrders);
+function drawOrders(){
+ const st=$('#oStatus').value,tx=$('#oText').value.toLowerCase();
+ const l=orders.filter(o=>(!st||o.status===st)&&(!tx||[o.item,o.customer,o.location,o.size].join(' ').toLowerCase().includes(tx)));
+ $('#orders').innerHTML=l.map(o=>`<tr><td>${esc(o.createdAt?.toDate?.().toLocaleDateString()||'')}</td><td>${esc(o.item)}</td><td>${esc(o.size)}</td><td>${esc(o.qty)}</td><td>${esc(o.customer)}</td><td>${esc(o.location)}</td><td>${o.price>0?money(o.total):'price?'}</td><td><select data-o="${o.id}" aria-label="Status">${STATUS.map(s=>`<option${s===o.status?' selected':''}>${s}</option>`).join('')}</select></td></tr>`).join('')||'<tr><td colspan="8">No orders yet.</td></tr>';
+}
+$('#orders').onchange=e=>{const s=e.target.closest('select[data-o]');if(s)db.doc('orders/'+s.dataset.o).update({status:s.value}).catch(()=>alert('Status not saved. Check your access.'))};
+$('#users').onclick=e=>{const b=e.target.closest('button[data-u]');if(b)db.doc('users/'+b.dataset.u).update({status:b.dataset.s})};
+$('#mForm').onsubmit=async e=>{
+ e.preventDefault();const f=new FormData(e.target),qty=parseInt(f.get('qty'),10),pr=Number(f.get('price'))||0;
+ try{await db.collection('orders').add({itemId:'',item:f.get('item').trim(),size:f.get('size').trim(),qty,customer:f.get('customer').trim(),location:f.get('location').trim(),price:pr,total:pr*qty,status:'confirmed',source:'manual',createdAt:firebase.firestore.FieldValue.serverTimestamp()});e.target.reset();$('#mMsg').className='msg ok';$('#mMsg').textContent='Order added.'}
+ catch{$('#mMsg').className='msg';$('#mMsg').textContent='Not saved. Check your access and try again.'}
+};
+function drawStock(){
+ $('#stock').innerHTML=prods.sort((a,b)=>(a.category||'').localeCompare(b.category||'')).map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.category)}</td><td><input type="number" min="0" step="0.01" value="${p.price>0?p.price:''}" data-f="price" aria-label="Price"></td><td><input type="number" min="0" step="1" value="${p.stock??''}" data-f="stock" aria-label="Stock"></td><td><button data-p="${p.id}">Save</button></td></tr>`).join('')||'<tr><td colspan="5">No pieces in the database yet. The IT admin can save the starter collection from the shop page.</td></tr>';
+}
+$('#stock').onclick=async e=>{
+ const b=e.target.closest('button[data-p]');if(!b)return;const r=b.closest('tr'),pr=r.querySelector('[data-f=price]').value,st=r.querySelector('[data-f=stock]').value;
+ const upd={price:pr===''?0:Number(pr)};if(st!=='')upd.stock=parseInt(st,10);
+ try{await db.doc('products/'+b.dataset.p).update(upd);$('#stMsg').className='msg ok';$('#stMsg').textContent='Saved.'}
+ catch{$('#stMsg').className='msg';$('#stMsg').textContent='Not saved. Check your access.'}
+};
+$('#eForm').onsubmit=async e=>{
+ e.preventDefault();const f=new FormData(e.target);
+ try{await db.collection('expenses').add({what:f.get('what').trim(),amount:Number(f.get('amount')),note:f.get('note').trim(),by:me?.name||'',createdAt:firebase.firestore.FieldValue.serverTimestamp()});e.target.reset();$('#eMsg').className='msg ok';$('#eMsg').textContent='Expense added.'}
+ catch{$('#eMsg').className='msg';$('#eMsg').textContent='Not saved. Check your access.'}
+};
+function drawExps(){$('#exps').innerHTML=exps.map(x=>`<tr><td>${esc(x.createdAt?.toDate?.().toLocaleDateString()||'')}</td><td>${esc(x.what)}</td><td>${money(x.amount)}</td><td>${esc(x.note)}</td><td>${esc(x.by)}</td></tr>`).join('')||'<tr><td colspan="5">No expenses recorded.</td></tr>'}
+</script>
+</body>
+</html>

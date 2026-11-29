@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Graceseason Apparel</title>
+<link href="https://fonts.googleapis.com/css2?family=Italiana&family=Figtree:wght@400;500;600;800&family=Kaushan+Script&display=swap" rel="stylesheet">
+<style>
+:root{--room:#050806;--room2:#4a22b0;--mist:#eef0e8;--ink:#0a0f0b;--brass:#a78bfa;--hibiscus:#5b2bd0;--green:#5b2bd0;--white:#fff;
+--display:'Italiana',Georgia,serif;--body:'Figtree',system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--body);background:var(--mist);color:var(--ink);line-height:1.55}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid #a88414;outline-offset:3px}
+[hidden]{display:none!important}
+header{position:absolute;inset:0 0 auto;z-index:50;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:20px clamp(16px,4vw,56px);color:var(--white)}
+.brand{font-family:var(--display);font-size:clamp(24px,3vw,34px);text-decoration:none;color:inherit;line-height:1}
+.brand small{font-family:var(--body);font-size:13px;margin-left:8px;color:var(--brass)}
+nav{display:flex;gap:clamp(12px,2.4vw,30px);align-items:center;font-size:15px}
+nav a{color:inherit;text-decoration:none}
+nav a:hover{text-decoration:underline;text-underline-offset:6px}
+.btn{border:1px solid currentColor;background:transparent;border-radius:99px;padding:9px 20px;font-weight:500}
+.btn.solid{background:var(--brass);border-color:var(--brass);color:#0a0f0b}
+#adminBtn{color:var(--brass)}
+
+/* hero carousel */
+.hero{background:radial-gradient(ellipse 62% 60% at 50% 52%,#2a7547,#123d24 48%,var(--room) 80%);color:#fff;height:100vh;min-height:640px;max-height:960px;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.hero h1{font-family:var(--display);font-weight:400;text-align:center;font-size:clamp(40px,6.4vw,88px);line-height:1.05;margin-top:clamp(84px,12vh,124px);padding:0 16px}
+#stage{flex:1;margin-top:22px;position:relative;touch-action:pan-y;user-select:none;cursor:grab}
+#stage.dragging{cursor:grabbing}
+#rail{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.orbit{position:absolute;left:0;top:0;border:0;background:none;padding:0;transform-origin:50% 0;will-change:transform}
+.orbit .swing{display:block;width:100%;height:100%;transform-origin:50% 3%}
+.orbit .lift{display:block;width:100%;height:100%;transition:translate .35s,scale .35s;transform-origin:50% 3%}
+.orbit:hover .lift,.orbit:focus-visible .lift{scale:1.05}
+.garment{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 18px 18px rgba(0,0,0,.28))}
+.herofoot{display:flex;justify-content:center;align-items:center;gap:18px;padding:0 16px 26px;min-height:76px}
+.round{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;font-size:20px;flex:none}
+.round:hover{border-color:var(--brass);color:var(--brass)}
+#caption{width:min(460px,56vw);text-align:center}
+#caption b{display:block;font-family:var(--display);font-weight:400;font-size:24px;line-height:1.2;text-wrap:balance}
+#caption span{font-size:14px;color:#c9d3c6}
+
+/* hanging collection */
+section.collection{padding:clamp(56px,8vw,104px) 0 64px}
+.head{padding:0 clamp(16px,4vw,56px);display:flex;justify-content:space-between;align-items:end;gap:20px;flex-wrap:wrap}
+h2{color:var(--green);font-family:var(--display);font-weight:400;font-size:clamp(34px,4.6vw,58px);line-height:1.1}
+.head p{max-width:46ch;color:#37483b}
+.filters{display:flex;gap:8px;flex-wrap:wrap}
+.filters button{border:1px solid #9fb0a7;background:transparent;border-radius:99px;padding:7px 17px}
+.filters button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#c4a7ff}
+.rackwrap{position:relative;margin-top:36px}
+.rack{display:flex;overflow-x:auto;padding:0 clamp(40px,9vw,140px) 56px;scrollbar-width:thin;min-height:450px;
+background:linear-gradient(#8a6a12,#f6dd85 45%,#8a6a12) 0 24px/100% 7px no-repeat;perspective:1400px}
+.rack::before,.rack::after{content:'';margin:auto}
+.hung{flex:0 0 96px;height:390px;position:relative;border:0;background:none;padding:0;transition:flex-basis .55s cubic-bezier(.2,.8,.2,1);transform-style:preserve-3d}
+.hung .turn{position:absolute;top:4px;left:50%;width:230px;height:345px;margin-left:-115px;transform:rotateY(64deg);transform-origin:50% 0;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.hung .label{position:absolute;bottom:0;left:50%;translate:-50% 0;width:220px;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}
+.hung .label b{display:block;font-weight:600}
+.hung:hover,.hung:focus-visible{flex-basis:250px;z-index:5}
+.hung:hover .turn,.hung:focus-visible .turn{transform:rotateY(0) translateY(0)}
+.hung:hover .label,.hung:focus-visible .label{opacity:1}
+@media (hover:none){.hung{flex-basis:200px}.hung .turn{transform:rotateY(18deg) scale(.88)}.hung .label{opacity:1;width:190px}}
+.empty{margin:auto;padding:120px 20px;text-align:center;color:#37483b}
+.rackhint{padding:6px clamp(16px,4vw,56px);font-size:14px;color:#37483b;text-align:center}
+footer{border-top:3px solid var(--brass);align-items:center;background:var(--room);color:#c9d3c6;padding:44px clamp(16px,4vw,56px);display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.lockup{display:flex;align-items:center;gap:10px}
+.lockup img{height:52px;width:auto}
+.lockup span{font-family:var(--display);font-size:clamp(22px,2.6vw,30px);color:#fff;line-height:1}
+.lockup small{display:block;font-family:var(--body);font-size:12px;color:var(--brass);margin-top:4px}
+.hero h1{color:#c4a7ff}
+#viewer .stagecol{display:flex;flex-direction:column;gap:14px;min-width:0}
+#forward img.shot{width:100%;height:100%;object-fit:contain;border-radius:10px}
+#thumbs{display:flex;gap:8px;overflow-x:auto;padding:4px;justify-content:safe center}
+#thumbs button{flex:none;width:62px;height:72px;padding:2px;border:2px solid transparent;border-radius:8px;background:#18281d}
+#thumbs button[aria-pressed=true]{border-color:var(--brass)}
+#thumbs img{width:100%;height:100%;object-fit:cover;border-radius:5px}
+#thumbs .garment{filter:none}
+
+/* come-forward view */
+#viewer{position:fixed;inset:0;z-index:100;overflow-y:auto}
+#veil{position:fixed;inset:0;background:rgba(3,7,4,.92);backdrop-filter:blur(9px);opacity:0;transition:opacity .4s}
+#viewer.open #veil{opacity:1}
+.sheet{position:relative;min-height:100%;max-width:1060px;margin:auto;display:grid;grid-template-columns:1.1fr 1fr;gap:clamp(16px,4vw,56px);align-items:center;padding:64px 24px 32px}
+#forward{height:min(70vh,620px);transform-origin:50% 50%;position:relative}
+.info{background:#fff;border-radius:22px 22px 6px 6px;padding:32px;position:relative;opacity:0;transform:translateY(26px);transition:opacity .4s .28s,transform .5s .28s}
+#viewer.open .info{opacity:1;transform:none}
+.info h3{font-family:var(--display);font-weight:400;font-size:40px;line-height:1.1}
+.price{font-size:30px;font-weight:600;color:var(--green);margin:8px 0 14px;font-variant-numeric:tabular-nums}
+.info dl{margin:18px 0;display:grid;grid-template-columns:auto 1fr;gap:6px 18px}
+.info dt{color:#5c6e67}
+.sizes{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.sizes button{min-width:46px;padding:8px 12px;border:1px solid #b5c1bb;background:#fff;border-radius:8px}
+.sizes button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.x{position:fixed;top:16px;right:18px;z-index:3;width:46px;height:46px;border-radius:50%;border:0;background:#fff;color:var(--ink);font-size:24px}
+#enqbox{width:100%;margin-top:12px;padding:10px;border:1px solid #b5c1bb;border-radius:8px}
+@media (max-width:760px){.lockup img{height:40px}.sheet{grid-template-columns:1fr;align-content:start}#forward{height:44vh}.info{padding:22px}nav a.navhide{display:none}}
+
+/* admin */
+#admin{position:fixed;inset:0;z-index:90;background:rgba(3,7,4,.65);display:flex;justify-content:flex-end}
+.panel{width:min(520px,100%);background:#fff;height:100%;overflow-y:auto;padding:26px}
+.panel .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.panel h2{font-size:34px}
+.note{background:var(--mist);border-radius:8px;padding:10px 14px;font-size:14px;margin:14px 0}
+form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:500}
+label.wide,.wide{grid-column:1/-1}
+input,select,textarea{border:1px solid #b5c1bb;border-radius:8px;padding:9px 11px;font-weight:400;background:#fff;width:100%}
+input[type=checkbox]{width:auto}
+input[type=color]{height:42px;padding:3px}
+label.check{flex-direction:row;align-items:center;gap:9px;font-weight:400}
+#thumb{height:220px;background:var(--room2);border-radius:10px;padding:10px}
+#msg{min-height:22px;font-size:14px}
+.list{margin-top:26px;list-style:none}
+.list li{display:flex;gap:12px;align-items:center;border-top:1px solid #dde4e0;padding:10px 0}
+.list .mini{width:42px;height:63px;flex:none}
+.list .mini .garment{filter:none}
+.list div:nth-child(2){flex:1;min-width:0}
+.list button{border:1px solid #b5c1bb;background:#fff;border-radius:8px;padding:5px 11px;font-size:14px}
+.order{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.actions{display:flex;flex-wrap:wrap;gap:10px}
+a.btn{text-decoration:none;display:inline-block}
+#pay{margin-top:20px;border-top:2px solid var(--brass);padding-top:14px}
+#pay h4{font-size:17px}
+#pay p{font-size:14px}
+.payrow{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--mist);border-radius:8px;padding:10px 12px;margin-top:8px}
+.payrow div{min-width:0;overflow-wrap:anywhere}
+.payrow strong{display:block;font-size:18px;font-variant-numeric:tabular-nums;user-select:all}
+.payrow button{flex:none;border:1px solid #9fb0a7;background:#fff;border-radius:8px;padding:5px 12px;font-size:14px}
+details.shop{border:1px solid #b5c1bb;border-radius:10px;padding:12px 14px;margin-bottom:20px}
+details.shop summary{cursor:pointer;font-weight:600}
+details.shop form{margin-top:12px}
+h3.sub{font-size:16px;margin-bottom:10px}
+
+/* Bright helper */
+#bTog{position:fixed;right:18px;bottom:18px;z-index:80;border:0;border-radius:99px;background:var(--brass);color:#0a0f0b;font-weight:600;padding:13px 20px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+#bright{position:fixed;right:18px;bottom:80px;z-index:85;width:min(370px,calc(100vw - 24px));height:min(560px,calc(100vh - 110px));background:#fff;border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.4);display:flex;flex-direction:column;overflow:hidden}
+#bright header{position:static;background:var(--green);padding:12px 16px;color:#fff;display:flex;justify-content:space-between;align-items:center}
+#bright header b{font-family:var(--display);font-size:22px;font-weight:400;color:#c4a7ff}#bright header small{display:block;font-size:12px;opacity:.85}
+#bhx{background:none;border:0;color:#fff;font-size:22px}
+#blog{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--mist)}
+.bm{max-width:88%;padding:9px 13px;border-radius:14px;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
+.bm.bot{background:#fff;border:1px solid #d9e0da;align-self:flex-start}.bm.me{background:var(--green);color:#fff;align-self:flex-end}
+#bchips{display:flex;gap:6px;flex-wrap:wrap;padding:8px 12px 0;background:var(--mist)}
+#bchips button{border:1px solid #9fb0a7;background:#fff;border-radius:99px;padding:5px 12px;font-size:13px}
+#bform{display:flex;gap:8px;padding:10px;background:#fff;border-top:1px solid #dde4e0}#bform input{flex:1}
+#bform button{border:0;background:var(--green);color:#c4a7ff;border-radius:8px;padding:0 16px}
+#bsite{font-size:12px;color:#5c6e67;padding:4px 12px 8px;background:#fff}
+
+/* midnight showroom */
+:root{--room:#07040f;--mist:#07040f;--glow:#4a74b3}
+body{background:#07040f;color:#eef2fb}
+header{padding:22px clamp(16px,4vw,56px)}
+nav{font-size:12px;letter-spacing:.16em;text-transform:uppercase;font-weight:600}
+nav .btn,#adminBtn{font-size:12px;letter-spacing:.16em;text-transform:uppercase;padding:8px 16px}
+.hero{background:radial-gradient(ellipse 34% 44% at 50% 44%,#4a74b3 0%,#24416f 34%,#0d1832 66%,#07040f 100%);max-height:980px}
+.hero::before{content:'';position:absolute;inset:0;pointer-events:none;opacity:.7;background-size:340px 340px;
+background-image:radial-gradient(1.2px 1.2px at 30px 40px,#fff,transparent),radial-gradient(1px 1px at 120px 210px,#cfe0ff,transparent),radial-gradient(1.4px 1.4px at 250px 90px,#fff,transparent),radial-gradient(1px 1px at 300px 300px,#cfe0ff,transparent),radial-gradient(1px 1px at 190px 20px,#fff,transparent),radial-gradient(1.2px 1.2px at 70px 280px,#fff,transparent)}
+.hero h1{font-family:var(--body);font-weight:500;font-size:12px;letter-spacing:.34em;text-transform:uppercase;color:#bcaedd;margin-top:84px;position:relative}
+#stage{margin-top:0;position:relative}
+.orbit .swing,.orbit .lift{transform-origin:50% 50%}
+.garment{filter:drop-shadow(0 34px 38px rgba(0,0,0,.55))}
+.herofoot{position:absolute;left:0;right:0;bottom:0;padding:0 clamp(16px,4vw,56px) 86px;display:block;min-height:0;pointer-events:none}
+#caption{width:min(400px,32vw);text-align:left;pointer-events:auto}
+#caption b{font-family:var(--body);font-weight:700;text-transform:uppercase;font-size:clamp(26px,3.5vw,50px);line-height:1.03;letter-spacing:-.01em;color:#fff}
+#caption span{display:block;margin-top:14px;font-size:14px;line-height:1.6;color:#bcaedd;max-width:36ch}
+#cview{margin-top:16px;color:#c4a7ff;font-size:12px;letter-spacing:.16em;text-transform:uppercase;padding:9px 20px}
+.round{position:absolute;top:46%;z-index:6;border-color:rgba(255,255,255,.25);width:42px;height:42px}
+#prev{left:clamp(10px,2.4vw,34px)}#next{right:clamp(10px,2.4vw,34px)}
+#pager{position:absolute;left:0;right:0;bottom:30px;display:flex;justify-content:center;align-items:center;gap:16px;z-index:6}
+#pager::before,#pager::after{content:'';width:clamp(30px,8vw,90px);height:1px;background:rgba(255,255,255,.4)}
+#pager::before{order:-1}
+#pager button{width:14px;height:14px;border:1px solid rgba(255,255,255,.75);background:transparent;transform:rotate(45deg);padding:0;transition:background .25s,border-color .25s}
+#pager button[aria-current=true]{background:#c4a7ff;border-color:#c4a7ff}
+#pager button:hover{border-color:#c4a7ff}
+@media (max-width:900px){#caption{width:min(520px,100%);margin:0 auto;text-align:center}#caption span{margin-inline:auto}.herofoot{padding-bottom:78px}.round{top:40%}}
+section.collection{background:linear-gradient(#07040f,#0b1630 55%,#07040f);color:#eef2fb}
+section.collection h2{font-family:var(--body);font-weight:700;text-transform:uppercase;letter-spacing:-.01em;color:#fff;font-size:clamp(30px,4vw,52px)}
+.head p,.empty,.rackhint{color:#ab9ccc}
+.filters button{color:#e8def8;border-color:#4a3585;font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+.filters button[aria-pressed=true]{background:#c4a7ff;border-color:#c4a7ff;color:#0a0f0b}
+.rack{background:none}
+.hung .garment{animation:bob 7s ease-in-out infinite}
+.hung:nth-child(3n+2) .garment{animation-delay:-2.4s}.hung:nth-child(3n) .garment{animation-delay:-4.6s}
+@keyframes bob{50%{translate:0 -12px}}
+.hung .label{color:#fff}
+footer{border-top:1px solid #2e1d55;background:#07040f}
+.info{background:#130a26;color:#eef2fb;border:1px solid #2e1d55}
+.info h3{font-family:var(--body);font-weight:700;text-transform:uppercase;font-size:clamp(26px,3vw,36px);letter-spacing:-.01em}
+.info .price{color:#c4a7ff}.info dt{color:#ab9ccc}
+.info input,.info select,.info textarea{color:var(--ink)}
+.sizes button{color:var(--ink)}
+.payrow,.payrow button{color:var(--ink)}
+#thumbs button{background:#130a26}
+#stage{margin-top:14px}
+footer a{color:var(--brass)}
+@media (max-width:600px){#hi{display:none}#pager{bottom:66px}.herofoot{padding-bottom:112px}.hero h1{margin-top:74px;letter-spacing:.24em}}
+
+#hi{font-size:12px;letter-spacing:.1em;text-transform:none;color:#bcaedd;max-width:16ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#acct{position:fixed;inset:0;z-index:120;background:rgba(3,7,4,.8);backdrop-filter:blur(8px);display:grid;place-items:center;padding:16px;overflow-y:auto}
+.acard{position:relative;width:min(440px,100%);background:#130a26;color:#eef2fb;border:1px solid #2e1d55;border-radius:18px;padding:28px 24px}
+.acard h3{font-weight:700;text-transform:uppercase;font-size:26px;margin-bottom:14px}
+.acard .x{position:absolute;top:12px;right:12px;width:38px;height:38px;font-size:20px}
+.atabs{display:flex;gap:8px;margin-bottom:16px}
+.atabs button{flex:1;border:1px solid #4a3585;background:transparent;border-radius:99px;padding:8px;color:#e8def8;font-size:13px;letter-spacing:.1em;text-transform:uppercase}
+.atabs button[aria-pressed=true]{background:#c4a7ff;border-color:#c4a7ff;color:#0a0f0b}
+#atForm{display:flex;flex-direction:column;gap:12px}
+#atForm input[type=email],#atForm input[type=password],#atForm input[type=text],#atForm input:not([type]),#atForm input[type=tel]{color:var(--ink)}
+#atType{border:1px solid #4a3585;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+#atType legend{font-size:13px;padding:0 6px;color:#bcaedd}
+label.radio{flex-direction:row;align-items:flex-start;gap:10px;font-weight:400;cursor:pointer}
+label.radio input{width:auto;margin-top:5px}label.radio small{display:block;color:#ab9ccc;font-size:13px}
+#atMsg{min-height:22px;font-size:14px;color:#ffb4a8}#atMsg.ok{color:#9be3b0}
+
+/* nicer carousel */
+.orbit{will-change:transform,opacity,filter}
+.motes{position:absolute;inset:-60px 0;pointer-events:none;z-index:0;background-size:440px 440px;opacity:.9;animation:drift 46s linear infinite;
+background-image:radial-gradient(2px 2px at 60px 90px,rgba(196,167,255,.85),transparent),radial-gradient(1.6px 1.6px at 310px 210px,rgba(255,255,255,.85),transparent),radial-gradient(2px 2px at 190px 350px,rgba(196,167,255,.6),transparent),radial-gradient(1.4px 1.4px at 400px 60px,rgba(180,210,255,.9),transparent)}
+@keyframes drift{to{background-position:0 -440px}}
+.halo{position:absolute;left:50%;translate:-50% 0;border-radius:50%;pointer-events:none;z-index:0}
+.halo.h1{border:1px solid rgba(196,167,255,.22);box-shadow:0 0 60px rgba(120,80,230,.25) inset}
+.halo.h2{border:1px dashed rgba(190,170,240,.16);animation:spin 120s linear infinite}
+@keyframes spin{to{rotate:360deg}}
+#pool{position:absolute;left:50%;translate:-50% 0;height:64px;border-radius:50%;pointer-events:none;z-index:0;filter:blur(8px);
+background:radial-gradient(closest-side,rgba(150,100,255,.5),rgba(90,50,190,.16) 62%,transparent)}
+#caption.swap b,#caption.swap span,#caption.swap #cview{animation:rise .7s cubic-bezier(.2,.7,.2,1) both}
+#caption.swap span{animation-delay:.06s}#caption.swap #cview{animation-delay:.12s}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+/* Bright robot */
+#bWrap{position:fixed;right:10px;bottom:0;z-index:80;display:flex;flex-direction:column;align-items:flex-end}
+#bTog{position:relative;background:none;border:0;padding:0;border-radius:0;box-shadow:none;width:clamp(110px,11vw,170px);color:#0a0f0b;font-weight:600;cursor:pointer;line-height:0}
+#bTog img{width:100%;height:auto;display:block;filter:drop-shadow(0 10px 22px rgba(139,92,246,.45));animation:bbob 4.5s ease-in-out infinite;transform-origin:50% 100%}
+#bTog:hover img{animation-duration:2.2s}
+#bTog span{position:absolute;left:50%;bottom:10px;translate:-50% 0;background:#c4a7ff;border-radius:99px;padding:6px 14px;font-size:12px;line-height:1.2;white-space:nowrap;letter-spacing:.04em;box-shadow:0 6px 16px rgba(0,0,0,.4)}
+@keyframes bbob{50%{transform:translateY(-8px) rotate(-1.2deg)}}
+#bBubble{position:absolute;right:calc(100% - 22px);bottom:46%;width:min(210px,52vw);background:#170c33;color:#fff;border:2px solid #8b5cf6;border-radius:18px;padding:12px 16px;box-shadow:0 0 26px rgba(139,92,246,.55);animation:pop .5s cubic-bezier(.2,1.4,.4,1) both}
+#bBubble::after{content:'';position:absolute;right:-12px;bottom:18px;width:16px;height:16px;background:#170c33;border-right:2px solid #8b5cf6;border-top:2px solid #8b5cf6;rotate:45deg}
+#bBubble b{font-size:20px}#bBubble p{font-size:15px;line-height:1.35;margin-top:2px}
+#bBx{position:absolute;top:-10px;left:-10px;width:24px;height:24px;border-radius:50%;background:#fff;color:#0a0f0b;border:0;font-size:15px;line-height:1;padding:0}
+.wave{display:inline-block;transform-origin:70% 70%;animation:wave 2.2s ease-in-out infinite}
+@keyframes wave{0%,60%,100%{rotate:0deg}10%,30%{rotate:16deg}20%,40%{rotate:-8deg}50%{rotate:10deg}}
+@keyframes pop{from{opacity:0;transform:scale(.7) translateX(14px)}}
+#bright{background:#100820;color:#eef2fb;border:1px solid #2e1d55;box-shadow:0 24px 70px rgba(0,0,0,.6),0 0 40px rgba(139,92,246,.18);bottom:14px;right:14px}
+#bright header{background:linear-gradient(135deg,#1e1040,#100820);border-bottom:1px solid #2e1d55;gap:12px;justify-content:flex-start}
+#bright header>div{flex:1}
+#bright header b{color:#fff;font-size:20px;font-family:var(--body);font-weight:700;letter-spacing:.02em}
+#bright header small{display:flex;align-items:center;gap:6px}
+.bhead{width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#2a4a8f,#170c33);border:2px solid #8b5cf6;box-shadow:0 0 18px rgba(139,92,246,.6);object-fit:cover}
+.dot{width:8px;height:8px;border-radius:50%;background:#3ddc84;box-shadow:0 0 8px #3ddc84;display:inline-block}
+#blog,#bchips{background:#100820}
+.brow{display:flex;gap:8px;align-items:flex-end;align-self:flex-start;max-width:94%}
+.bav{width:30px;height:30px;border-radius:50%;background:#1d1138;border:1px solid #8b5cf6;flex:none;object-fit:cover}
+.bm.bot{background:#1d1138;border:1px solid #3d2a70;color:#eef2fb;align-self:auto}
+.bm.me{background:#c4a7ff;color:#0a0f0b}
+.bm.typing{display:flex;gap:5px;padding:13px 16px}
+.bm.typing i{width:7px;height:7px;border-radius:50%;background:#b9a2f0;animation:tdot 1s infinite}
+.bm.typing i:nth-child(2){animation-delay:.15s}.bm.typing i:nth-child(3){animation-delay:.3s}
+@keyframes tdot{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-4px)}}
+#bchips button{background:transparent;border-color:#4a3585;color:#e8def8}
+#bchips button:hover{border-color:#c4a7ff;color:#c4a7ff}
+#bform{background:#100820;border-top:1px solid #2e1d55}
+#bform input{color:var(--ink);border-radius:99px;padding-inline:16px}
+#bform button{background:#c4a7ff;color:#0a0f0b;border-radius:99px;font-weight:600}
+#bsite{background:#100820;color:#9a8bbd}
+nav .btn,nav a{white-space:nowrap}
+@media (max-width:600px){nav{gap:10px}nav .btn{padding:8px 13px}#bTog{width:88px}#bBubble{right:0;bottom:calc(100% - 8px);width:170px}#bBubble::after{right:34px;bottom:-9px;rotate:135deg}#bright{right:8px;bottom:8px;width:calc(100vw - 16px)}#pager{justify-content:flex-start;padding-left:16px;gap:10px;bottom:70px}#pager::before,#pager::after{display:none}}
+/* info lower and always on screen */
+.herofoot::before{content:'';position:absolute;left:0;right:0;bottom:0;height:min(340px,52%);background:linear-gradient(transparent,rgba(6,11,23,.88) 62%);z-index:-1}
+#caption b{font-size:clamp(22px,2.7vw,40px)}
+#caption span{font-size:14px;margin-top:10px}
+#cview{margin-top:12px}
+.hero{height:100vh;height:100svh;min-height:700px}
+.herofoot{padding-bottom:60px}
+#pager{bottom:22px}
+#caption{width:min(430px,34vw)}
+#caption span{font-size:15px;max-width:40ch}
+@media (max-width:900px){.herofoot{padding-bottom:70px}}
+@media (max-width:600px){.herofoot{padding-bottom:104px}#pager{bottom:64px}}
+
+/* neon showcase */
+.hero{background:radial-gradient(ellipse 46% 52% at 60% 52%,rgba(110,50,220,.42),transparent 72%),radial-gradient(ellipse 30% 36% at 92% 92%,rgba(120,60,255,.3),transparent 70%),radial-gradient(ellipse 60% 40% at 10% 100%,rgba(70,30,150,.35),transparent 70%),#06030d;min-height:700px}
+.hero h1{margin:0}
+#stage{position:absolute;inset:0;margin:0;flex:none;z-index:1}
+#signBtn{background:linear-gradient(135deg,#5b2bd0,#7c3aed);border-color:transparent;color:#fff}
+.hero .hero-copy{position:absolute;z-index:45;left:clamp(16px,4vw,64px);top:clamp(120px,19vh,180px);width:min(470px,42vw);pointer-events:none}
+.pill{display:inline-flex;align-items:center;gap:8px;border:1px solid #7c3aed;background:rgba(124,58,237,.14);color:#c4a7ff;border-radius:99px;padding:9px 18px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;font-weight:600}
+.hero .hero-copy h1{font-family:var(--body);font-weight:800;text-transform:none;letter-spacing:-.025em;font-size:clamp(44px,5vw,80px);line-height:1;color:#fff;margin:22px 0 0;text-align:left;position:static}
+.hero-copy h1 em{display:block;font-family:'Kaushan Script','Brush Script MT',cursive;font-style:normal;font-weight:400;letter-spacing:0;font-size:1.18em;line-height:1;background:linear-gradient(135deg,#c4a7ff,#7c3aed);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 22px rgba(139,92,246,.6));rotate:-4deg;transform-origin:left;margin:2px 0 0 4px;padding-right:.2em}
+.hero-copy p{margin-top:22px;font-size:clamp(16px,1.5vw,22px);line-height:1.5;color:#d6cdea;max-width:24ch}
+.cta{pointer-events:auto;display:inline-flex;gap:10px;align-items:center;margin-top:28px;padding:16px 30px;border-radius:99px;background:linear-gradient(135deg,#6d2fe0,#9b5cff);color:#fff;font-weight:600;text-decoration:none;box-shadow:0 10px 34px rgba(124,58,237,.6);transition:transform .25s,box-shadow .25s}
+.cta:hover{transform:translateY(-2px);box-shadow:0 14px 44px rgba(139,92,246,.8)}
+.motto{position:absolute;z-index:45;right:clamp(16px,4vw,56px);top:clamp(170px,24vh,230px);font-size:12px;letter-spacing:.3em;color:#cbbfe6}.motto i{color:#8b5cf6;font-style:normal;margin:0 4px}
+.trust{position:absolute;z-index:45;left:clamp(16px,4vw,56px);bottom:30px;display:flex;gap:26px;list-style:none;font-size:13px;line-height:1.3;color:#d6cdea}
+.trust li{display:flex;gap:10px;align-items:center}.trust svg{width:32px;height:32px;fill:none;stroke:#a78bfa;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(0 0 6px rgba(139,92,246,.7))}
+/* the glass display */
+#stage>*{position:absolute;pointer-events:none}
+#stage>.orbit{pointer-events:auto}
+#drum,#glassFront,#ringTop,.deck,#pool,#beams,#rimFront{opacity:var(--e,1)}
+#drum{z-index:0;background:linear-gradient(90deg,rgba(170,120,255,.3),rgba(255,255,255,.035) 16%,rgba(255,255,255,.01) 50%,rgba(255,255,255,.035) 84%,rgba(170,120,255,.3));border-left:1px solid rgba(190,150,255,.4);border-right:1px solid rgba(190,150,255,.4)}
+.rod{position:absolute;top:0;bottom:0;width:2px;background:linear-gradient(rgba(255,255,255,.45),rgba(255,255,255,.04));translate:-1px 0}
+#ringTop{z-index:0;border-radius:50%;border:7px solid #e0d0ff;box-shadow:0 0 14px #a78bfa,0 0 48px rgba(139,92,246,.85),inset 0 0 16px #8b5cf6,inset 0 0 40px rgba(139,92,246,.45)}
+#ringTop::after{content:'';position:absolute;inset:12%;border-radius:50%;background:radial-gradient(closest-side,rgba(139,92,246,.22),transparent)}
+.deck{border-radius:50%;z-index:0}
+#deck1{z-index:1;background:radial-gradient(ellipse at 50% 38%,#33205f,#140a2a 58%,#07040f);border:3px solid #cdb6ff;box-shadow:0 0 22px #8b5cf6,0 0 70px rgba(139,92,246,.6),inset 0 8px 28px rgba(170,120,255,.4)}
+#deck2{background:linear-gradient(#1b0f38,#07040f);border:2px solid rgba(167,139,250,.75);box-shadow:0 0 34px rgba(139,92,246,.55)}
+#deck3{background:linear-gradient(#10081f,#05020a);border:2px solid rgba(139,92,246,.55);box-shadow:0 0 50px rgba(139,92,246,.4)}
+#pool{z-index:1;border-radius:50%;filter:blur(14px);background:radial-gradient(closest-side,rgba(190,150,255,.55),rgba(120,70,230,.18) 65%,transparent)}
+#beams{z-index:0;mix-blend-mode:screen}
+#beams i{position:absolute;top:0;bottom:0;background:linear-gradient(rgba(190,150,255,.32),transparent 85%);clip-path:polygon(38% 0,62% 0,100% 100%,0 100%)}
+#beams i:nth-child(1){left:25%;width:50%}#beams i:nth-child(2){left:-8%;width:42%;opacity:.55}#beams i:nth-child(3){left:66%;width:42%;opacity:.55}
+#glassFront{z-index:30;background:linear-gradient(104deg,transparent 28%,rgba(255,255,255,.075) 37%,transparent 46%),linear-gradient(90deg,rgba(160,110,255,.14),transparent 12%,transparent 88%,rgba(160,110,255,.14))}
+#rimFront{z-index:31;border-bottom:3px solid #d9c6ff;border-radius:0 0 50% 50%/0 0 100% 100%;box-shadow:0 8px 22px rgba(139,92,246,.8);filter:drop-shadow(0 0 8px #a78bfa)}
+.hero .round{width:58px;height:58px;border:2px solid rgba(255,255,255,.55);background:rgba(10,5,20,.4);top:calc(var(--midy,45%) - 29px);z-index:46}
+.hero #prev{left:max(16px,calc(var(--cx,50%) - var(--dw,0px)/2 + 10px))}.hero #next{right:clamp(16px,2.5vw,40px)}
+.hero .round:hover{border-color:#a78bfa;box-shadow:0 0 22px rgba(139,92,246,.7)}
+.herofoot{left:var(--cx,50%);right:auto;transform:translateX(-50%);bottom:52px;width:min(600px,92vw);padding:0;z-index:40;text-align:center}
+.herofoot::before{display:none}
+#caption{width:100%;display:flex;flex-direction:column;align-items:center;text-align:center}
+#caption b{font-size:clamp(18px,1.7vw,24px);letter-spacing:.03em;line-height:1.15}
+#caption span{font-size:14px;margin:6px auto 0;max-width:48ch}
+#cview{margin-top:10px;padding:7px 22px;color:#fff;border-color:#8b5cf6;background:rgba(139,92,246,.2)}
+#cview:hover{background:#7c3aed}
+#pager{left:var(--cx,50%);right:auto;transform:translateX(-50%);bottom:22px;gap:10px;z-index:40}
+#pager::before,#pager::after{display:none}
+#pager button{width:9px;height:9px;border:0;border-radius:99px;background:rgba(255,255,255,.3);transform:none;transition:width .3s,background .3s}
+#pager button[aria-current=true]{width:28px;background:#8b5cf6;box-shadow:0 0 12px #8b5cf6}
+@media (max-width:1499px){.motto{display:none}}
+@media (max-width:999px){
+ .motto,.trust,.hero-copy p{display:none}
+ .hero{min-height:800px}
+ .hero .hero-copy{top:92px;width:calc(100% - 32px)}
+ .hero .hero-copy h1{font-size:clamp(36px,10vw,52px);margin-top:14px}
+ .hero-copy h1 em{display:inline;font-size:1.05em;rotate:0deg}
+ .cta{margin-top:14px;padding:12px 22px;font-size:15px}
+ .pill{font-size:11px;padding:7px 14px}
+ .hero .round{width:44px;height:44px}.hero #prev{left:8px}.hero #next{right:8px}
+}
+@media (prefers-reduced-motion:reduce){.hung .garment,.motes,.halo,#bTog img,.wave{animation:none}}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;transition-delay:0s!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="#top" aria-label="Graceseason Apparel, home"><span class="lockup"><img src="img/logo.png" alt=""><span>graceseason<small>Apparel</small></span></span></a>
+  <nav>
+    <a class="navhide" href="#top">Carousel</a>
+    <a class="navhide" href="#collection">Collection</a>
+    <a href="executive.html" id="staffLink" hidden>Staff area</a>
+    <button class="btn" id="adminBtn" hidden>Admin</button>
+    <span id="hi" hidden></span>
+    <button class="btn" id="signBtn">Sign in</button>
+  </nav>
+</header>
+
+<main id="top">
+  <div class="hero">
+    <div class="motes" aria-hidden="true"></div>
+    <div class="hero-copy">
+      <span class="pill">✦ Featured collection</span>
+      <h1>Wear Your <em>Faith.</em></h1>
+      <p>Faith woven into every thread. Only at Graceseason Apparel.</p>
+      <a class="cta" href="#collection">Shop the Collection <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    </div>
+    <p class="motto" aria-hidden="true">FAITH <i>•</i> COMFORT <i>•</i> CONFIDENCE</p>
+    <ul class="trust">
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9z M2 9h20 M8 3l4 18 M16 3l-4 18"/></svg><span>Premium<br>quality</span></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Order on<br>WhatsApp</span></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M8.5 12l2.5 2.5L16 9"/></svg><span>Pay by MoMo<br>or bank</span></li>
+    </ul>
+    <div id="stage" role="group" aria-label="Floating carousel of featured clothes. Use the left and right arrow keys to turn it.">
+      <div id="beams" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div id="drum" aria-hidden="true"><i class="rod" style="left:12%"></i><i class="rod" style="left:31%"></i><i class="rod" style="left:50%"></i><i class="rod" style="left:69%"></i><i class="rod" style="left:88%"></i></div>
+      <div id="ringTop" aria-hidden="true"></div>
+      <div id="deck3" class="deck" aria-hidden="true"></div><div id="deck2" class="deck" aria-hidden="true"></div><div id="deck1" class="deck" aria-hidden="true"></div>
+      <div id="pool" aria-hidden="true"></div>
+      <div id="glassFront" aria-hidden="true"></div><div id="rimFront" aria-hidden="true"></div>
+    </div>
+    <button class="round" id="prev" aria-label="Previous piece">‹</button>
+    <button class="round" id="next" aria-label="Next piece">›</button>
+    <div class="herofoot"><div id="caption"><b>Loading the collection</b><span></span><button class="btn" id="cview" hidden>View piece</button></div></div>
+    <div id="pager" role="group" aria-label="Choose a piece"></div>
+  </div>
+
+  <section class="collection" id="collection">
+    <div class="head">
+      <div><h2>The collection</h2><p>Move over a piece to turn it to face you. Select one to see its price and details.</p></div>
+      <div class="filters" id="filters"></div>
+    </div>
+    <div class="rackwrap"><div class="rack" id="rack"></div></div>
+    <p class="rackhint" id="rackhint">Scroll sideways to see more.</p>
+  </section>
+</main>
+<footer><span class="lockup"><img src="img/logo.png" alt=""><span>graceseason<small>Apparel</small></span></span><span>GSZN · Grace Season · <a href="#" id="footJoin">Sign in or sign up</a></span></footer>
+
+<div id="viewer" role="dialog" aria-modal="true" aria-labelledby="vname" hidden>
+  <div id="veil"></div>
+  <button class="x" id="vclose" aria-label="Back to the rail">×</button>
+  <div class="sheet">
+    <div class="stagecol"><div id="forward"></div><div id="thumbs" role="group" aria-label="Photos"></div></div>
+    <div class="info">
+      <h3 id="vname"></h3><p class="price" id="vprice"></p><p id="vdesc"></p>
+      <dl id="vfacts"></dl>
+      <div class="sizes" id="vsizes" role="group" aria-label="Choose a size"></div>
+      <div class="order">
+        <label id="sizewrap">Size<input id="osize" maxlength="20" placeholder="For example, L"></label>
+        <label>Quantity<input id="oqty" type="number" min="1" max="99" value="1"></label>
+        <label>Your name<input id="oname" maxlength="60" autocomplete="name"></label>
+        <label>Delivery location<input id="oplace" maxlength="100"></label>
+      </div>
+      <div class="actions">
+        <a class="btn solid" id="wa" target="_blank" rel="noopener" hidden>Order on WhatsApp</a>
+        <button class="btn" id="enquire">Copy order message</button>
+      </div>
+      <p id="wanote" style="font-size:14px;margin-top:8px" hidden></p>
+      <textarea id="enqbox" readonly hidden rows="6" aria-label="Order message"></textarea>
+      <div id="pay" hidden><h4>How to pay</h4><p id="paynote"></p><div id="payrows"></div></div>
+    </div>
+  </div>
+</div>
+
+<div id="acct" role="dialog" aria-modal="true" aria-labelledby="atTitle" hidden>
+  <div class="acard">
+    <button class="x" id="atClose" aria-label="Close">×</button>
+    <h3 id="atTitle">Sign in</h3>
+    <div class="atabs"><button type="button" id="atIn" aria-pressed="true">Sign in</button><button type="button" id="atUp" aria-pressed="false">Sign up</button></div>
+    <form id="atForm" novalidate>
+      <fieldset id="atType" hidden><legend>I am signing up as</legend>
+        <label class="radio"><input type="radio" name="kind" value="customer" checked><span><b>A customer</b><small>Order clothes. Ready straight away.</small></span></label>
+        <label class="radio"><input type="radio" name="kind" value="executive"><span><b>An executive</b><small>Sales, orders, stock and expenses. The IT admin must approve you first.</small></span></label>
+      </fieldset>
+      <label id="atNameWrap" hidden>Full name<input id="atName" maxlength="80" autocomplete="name"></label>
+      <label id="atPhoneWrap" hidden>Phone (optional)<input id="atPhone" type="tel" maxlength="20" autocomplete="tel"></label>
+      <label>Email<input id="atEmail" type="email" autocomplete="email" required></label>
+      <label>Password<input id="atPass" type="password" minlength="8" autocomplete="current-password" required></label>
+      <button class="btn solid" id="atGo" type="submit">Sign in</button>
+      <p id="atMsg" role="status"></p>
+    </form>
+  </div>
+</div>
+
+<div id="bWrap">
+  <div id="bBubble" hidden><button id="bBx" aria-label="Dismiss greeting">×</button><div><span class="wave" aria-hidden="true">👋</span> <b>Hello!</b></div><p>How can I help you today?</p></div>
+  <button id="bTog" aria-expanded="false" aria-controls="bright" aria-label="Chat with Bright, the Graceseason helper"><img src="img/bright.webp" alt="" width="190" height="200"><span>Ask Bright</span></button>
+</div>
+<section id="bright" role="dialog" aria-label="Bright, Graceseason helper" hidden>
+  <header><img class="bhead" src="img/bright-head.webp" alt="" width="52" height="52"><div><b>Bright</b><small><i class="dot"></i>Online · Graceseason helper</small></div><button id="bhx" aria-label="Close Bright">×</button></header>
+  <div id="blog" aria-live="polite"></div>
+  <div id="bchips"></div>
+  <form id="bform"><input id="bin" maxlength="300" placeholder="Ask about the site or how to order" autocomplete="off" aria-label="Ask Bright"><button>Send</button></form>
+  <p id="bsite">Bright helps with questions about this shop. For prices and payment, always confirm with Graceseason on WhatsApp.</p>
+</section>
+
+<div id="admin" role="dialog" aria-modal="true" aria-labelledby="atitle" hidden>
+  <div class="panel">
+    <div class="top"><h2 id="atitle">Manage clothing</h2><button class="btn" id="aclose">Close</button></div>
+    <p class="note" id="anote"></p>
+    <button class="btn solid" id="seedBtn" hidden style="margin-bottom:14px">Save the starter collection to the database</button>
+    <details class="shop"><summary>WhatsApp and payment details</summary>
+      <form id="shopform">
+        <label class="wide">WhatsApp number for orders<input name="whatsapp" inputmode="tel" maxlength="20" placeholder="024 000 0000 or +233 24 000 0000"></label>
+        <label>MoMo network<input name="momoNetwork" maxlength="30"></label>
+        <label>MoMo number<input name="momoNumber" inputmode="tel" maxlength="20"></label>
+        <label class="wide">Name registered on MoMo<input name="momoName" maxlength="80"></label>
+        <label>Bank name<input name="bankName" maxlength="60"></label>
+        <label>Branch<input name="bankBranch" maxlength="60"></label>
+        <label class="wide">Account name<input name="accountName" maxlength="80"></label>
+        <label class="wide">Account number<input name="accountNumber" inputmode="numeric" maxlength="30"></label>
+        <p class="wide note">Customers see these details. Never enter a PIN, password or card number. Check every digit before saving.</p>
+        <button class="btn solid wide" type="submit" id="shopsave">Save shop details</button>
+        <p class="wide" id="shopmsg" role="status"></p>
+      </form></details>
+    <h3 class="sub">Add or edit clothing</h3>
+    <form id="form">
+      <label class="wide">Name<input name="name" required maxlength="60"></label>
+      <label>Price (GH₵), blank if not set<input name="price" type="number" min="0" step="0.01"></label>
+      <label>Collection<input name="category" list="cats" required maxlength="40" placeholder="The Resurrection"></label><datalist id="cats"></datalist>
+      <label>Sizes, separated by commas<input name="sizes" placeholder="S, M, L" maxlength="80"></label>
+      <label>Fabric<input name="fabric" maxlength="60"></label>
+      <label class="wide">Description<textarea name="description" rows="3" maxlength="400"></textarea></label>
+      <label class="wide">Photo (a front view on a plain white background works best)<input type="file" id="photo" accept="image/png,image/jpeg,image/webp"></label>
+      <label class="check wide"><input type="checkbox" id="cutout" checked>Remove the white background from the photo</label>
+      <label>Drawing, if there is no photo<select name="style"><option value="gown">Gown</option><option value="dress">Day dress</option><option value="kaftan">Kaftan</option><option value="shirt">Shirt</option><option value="jacket">Jacket</option><option value="trousers">Trousers</option><option value="skirt">Skirt</option></select></label>
+      <label>Drawing colour<input name="color" type="color" value="#5b2bd0"></label>
+      <div class="wide" id="thumb"></div>
+      <label class="check wide"><input type="checkbox" name="featured" checked>Show on the front carousel (up to 10)</label>
+      <button class="btn solid" type="submit" id="save">Add to site</button>
+      <button class="btn" type="button" id="clearBtn">Clear form</button>
+      <p class="wide" id="msg" role="status"></p>
+    </form>
+    <ul class="list" id="list"></ul>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>Number(n)>0?'GH₵ '+Number(n).toLocaleString('en-GH',{minimumFractionDigits:2}):'Price on request';
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SAMPLES=[{"id": "res-black", "name": "Resurrection Shirt, Black & White", "price": 0, "category": "The Resurrection", "style": "shirt", "color": "#5b2bd0", "pattern": "plain", "fabric": "", "description": "From Hosanna to the Cross, from the Cross to the Resurrection. A camp-collar shirt marked with the palm, the crown of thorns, the cross and the empty tomb. John 11:25.", "sizes": "", "featured": true, "order": 0, "rail": 1, "image": "img/resurrection-black.webp", "gallery": ["img/p109.webp", "img/p111.webp", "img/p110.webp"], "hang": "hanger"}, {"id": "res-blue", "name": "Resurrection Shirt, White & Blue", "price": 0, "category": "The Resurrection", "style": "shirt", "color": "#5b2bd0", "pattern": "plain", "fabric": "", "description": "The Resurrection shirt in white with blue sleeves and collar, carrying the palm, the crown of thorns, the cross and the empty tomb.", "sizes": "", "featured": true, "order": 1, "rail": 6, "image": "img/resurrection-blue.webp", "gallery": ["img/p113.webp"], "hang": "hanger"}, {"id": "cross-maroon", "name": "The Cross Zip Polo, Maroon", "price": 0, "category": "The Cross", "style": "shirt", "color": "#5b2bd0", "pattern": "plain", "fabric": "", "description": "Zip polo with white collar and sleeves, GSZN and a cross on the chest. The photos show it as a set with matching trousers. 1 Peter 2:24.", "sizes": "", "featured": true, "order": 2, "rail": 2, "image": "img/cross-maroon.webp", "gallery": ["img/p95.webp", "img/p94.webp"], "hang": "hanger"}, {"id": "cross-black", "name": "The Cross Zip Polo, Black", "price": 0, "category": "The Cross", "style": "shirt", "color": "#5b2bd0", "pattern": "plain", "fabric": "", "description": "Zip polo in black with white collar and sleeves, GSZN and a cross on the chest. 1 Peter 2:24.", "sizes": "", "featured": false, "order": 3, "rail": 99, "image": "img/cross-black.webp", "gallery": ["img/p96.webp", "img/p83.webp", "img/p106.webp", "img/p103.webp"], "hang": "hanger"}, {"id": "cross-white", "name": "The Cross Zip Polo, White", "price": 0, "category": "The Cross", "style": "shirt", "color": "#5b2bd0", "pattern": "plain", "fabric": "", "description": "Zip polo in white with black collar and sleeves, GSZN and a cross on the chest. 1 Peter 2:24.", "sizes": "", "featured": false, "order": 4, "rail": 99, "image": "img/cross-white.webp", "gallery": ["img/p97.webp", "img/p91.webp", "img/p103.webp"], "hang": "hanger"}, {"id": "ark-noah", "name": "Noah Grace Tee", "price": 0, "category": "The Ark Collection", "style": "shirt", "color": "#5b2bd0", "pattern": "plain", "fabric": "", "description": "Genesis 6\u20139 told on a tee. \"Go into the ark because I have found you righteous in this generation.\" Genesis 7:1.", "sizes": "", "featured": false, "order": 5, "rail": 99, "image": "img/ark-noah.webp", "gallery": ["img/p85.webp", "img/p84.webp", "img/p88.webp", "img/p87.webp"], "hang": "hanger"}, {"id": "ark-set", "name": "Ark Grace Season Tee, Black", "price": 0, "category": "The Ark Collection", "style": "shirt", "color": "#5b2bd0", "pattern": "plain", "fabric": "", "description": "Sleeve bands for the creatures in pairs and the 40 days, a flood line at the hem and an anchor for the ark.", "sizes": "", "featured": false, "order": 6, "rail": 99, "image": "img/ark-set.webp", "gallery": ["img/p89.webp", "img/p86.webp"], "hang": "hanger"}, {"id": "self-black", "name": "Self Expression Tee, Black", "price": 0, "category": "Self Expression", "style": "shirt", "color": "#5b2bd0", "pattern": "plain", "fabric": "", "description": "Surfboard, palms and sunset under the words Form of Self Expression.", "sizes": "", "featured": true, "order": 7, "rail": 5, "image": "img/self-black.webp", "gallery": ["img/p77.webp", "img/p78.webp"], "hang": "hanger"}, {"id": "self-white", "name": "Self Expression Tee, White", "price": 0, "category": "Self Expression", "style": "shirt", "color": "#5b2bd0", "pattern": "plain", "fabric": "", "description": "Surfboard, palms and sunset under the words Form of Self Expression.", "sizes": "", "featured": false, "order": 8, "rail": 99, "image": "img/self-white.webp", "gallery": ["img/p80.webp", "img/p79.webp"], "hang": "hanger"}, {"id": "self-tote", "name": "Self Expression Tote", "price": 0, "category": "Self Expression", "style": "shirt", "color": "#5b2bd0", "pattern": "plain", "fabric": "", "description": "The surfboard and sunset print on a black tote.", "sizes": "", "featured": false, "order": 9, "rail": 99, "image": "img/tote.webp", "gallery": ["img/p81.webp"], "hang": "bag"}, {"id": "time-chance", "name": "Time & Chance Tee", "price": 0, "category": "Time & Chance", "style": "shirt", "color": "#5b2bd0", "pattern": "plain", "fabric": "", "description": "Three blue butterflies for hope, grace, rebirth, season and transformation.", "sizes": "", "featured": true, "order": 10, "rail": 4, "image": "img/time-chance.webp", "gallery": ["img/p71.webp", "img/p72.webp", "img/p73.webp", "img/p74.webp", "img/p75.webp"], "hang": "hanger"}, {"id": "milk-white", "name": "Milk & Honey Tee, White", "price": 0, "category": "Milk & Honey", "style": "shirt", "color": "#5b2bd0", "pattern": "plain", "fabric": "", "description": "Barcode meets pine forest.", "sizes": "", "featured": false, "order": 11, "rail": 99, "image": "img/milk-white.webp", "gallery": ["img/p55.webp", "img/p58.webp"], "hang": "hanger"}, {"id": "milk-black", "name": "Milk & Honey Tee, Black", "price": 0, "category": "Milk & Honey", "style": "shirt", "color": "#5b2bd0", "pattern": "plain", "fabric": "", "description": "Barcode meets pine forest, with a stripe on each sleeve.", "sizes": "", "featured": false, "order": 12, "rail": 99, "image": "img/milk-black.webp", "gallery": ["img/p56.webp", "img/p59.webp"], "hang": "hanger"}, {"id": "restoration", "name": "Restoration Hoodie", "price": 0, "category": "Restoration", "style": "shirt", "color": "#5b2bd0", "pattern": "plain", "fabric": "", "description": "White roses and the serpent on the back. Repentance, healing, life.", "sizes": "", "featured": true, "order": 13, "rail": 10, "image": "img/restoration.webp", "gallery": ["img/p52.webp", "img/p53.webp", "img/p50.webp"], "hang": "hanger"}, {"id": "echo-white", "name": "The Echo Tee, White", "price": 0, "category": "The Echo", "style": "shirt", "color": "#5b2bd0", "pattern": "plain", "fabric": "", "description": "A dotted spiral that echoes outward.", "sizes": "", "featured": true, "order": 14, "rail": 8, "image": "img/echo-white.webp", "gallery": ["img/p48.webp", "img/p69.webp"], "hang": "hanger"}, {"id": "echo-black", "name": "The Echo Tee, Black", "price": 0, "category": "The Echo", "style": "shirt", "color": "#5b2bd0", "pattern": "plain", "fabric": "", "description": "A dotted spiral that echoes outward.", "sizes": "", "featured": false, "order": 15, "rail": 99, "image": "img/echo-black.webp", "gallery": ["img/p46.webp"], "hang": "hanger"}, {"id": "land-black", "name": "Graceland Tee, Black", "price": 0, "category": "Graceland", "style": "shirt", "color": "#5b2bd0", "pattern": "plain", "fabric": "", "description": "Mountain peaks, sea waves, vegetation and roadway across the hem.", "sizes": "", "featured": false, "order": 16, "rail": 99, "image": "img/graceland-black.webp", "gallery": ["img/p41.webp", "img/p44.webp"], "hang": "hanger"}, {"id": "land-white", "name": "Graceland Tee, White", "price": 0, "category": "Graceland", "style": "shirt", "color": "#5b2bd0", "pattern": "plain", "fabric": "", "description": "Mountain peaks, sea waves, vegetation and roadway across the hem.", "sizes": "", "featured": false, "order": 17, "rail": 99, "image": "img/graceland-white.webp", "gallery": ["img/p42.webp"], "hang": "hanger"}, {"id": "stripe-black", "name": "GSZN Stripe Tee, Black", "price": 0, "category": "The GSZN Stripe", "style": "shirt", "color": "#5b2bd0", "pattern": "plain", "fabric": "", "description": "Bold GSZN lettering and slanted yellow stripes.", "sizes": "", "featured": true, "order": 18, "rail": 9, "image": "img/stripe-black.webp", "gallery": ["img/p37.webp", "img/p39.webp", "img/p38.webp"], "hang": "hanger"}, {"id": "stripe-white", "name": "GSZN Stripe Tee, White", "price": 0, "category": "The GSZN Stripe", "style": "shirt", "color": "#5b2bd0", "pattern": "plain", "fabric": "", "description": "Bold GSZN lettering and slanted black stripes.", "sizes": "", "featured": false, "order": 19, "rail": 99, "image": "img/stripe-white.webp", "gallery": ["img/p36.webp", "img/p39.webp"], "hang": "hanger"}, {"id": "winged", "name": "Grace Land Winged Tree Tee", "price": 0, "category": "Grace Land", "style": "shirt", "color": "#5b2bd0", "pattern": "plain", "fabric": "", "description": "A winged tree printed on black, with GSZN on the front. Est. 12.09.21.", "sizes": "", "featured": true, "order": 20, "rail": 7, "image": "img/winged.webp", "gallery": ["img/p34.webp", "img/p33.webp", "img/p14.webp"], "hang": "hanger"}, {"id": "script-sweat", "name": "Graceszn Script Sweatshirt, Navy", "price": 0, "category": "Graceszn Script", "style": "shirt", "color": "#5b2bd0", "pattern": "plain", "fabric": "", "description": "The Graceszn script and leaf across a navy sweatshirt. The other photos show the script on tees and a top.", "sizes": "", "featured": false, "order": 21, "rail": 99, "image": "img/script-sweat.webp", "gallery": ["img/p18.webp", "img/p17.webp", "img/p22.webp", "img/p23.webp"], "hang": "hanger"}, {"id": "joggers", "name": "GSZN Joggers J.07", "price": 0, "category": "Graceszn Script", "style": "shirt", "color": "#5b2bd0", "pattern": "plain", "fabric": "", "description": "Joggers with GSZN on the leg. Photographed in black, grey and navy.", "sizes": "", "featured": false, "order": 22, "rail": 99, "image": "img/joggers.webp", "gallery": ["img/p20.webp"], "hang": "hanger"}, {"id": "caps", "name": "GSZN Caps", "price": 0, "category": "Graceszn Script", "style": "shirt", "color": "#5b2bd0", "pattern": "plain", "fabric": "", "description": "Caps with GSZN lettering. Photographed in black, navy, white and red.", "sizes": "", "featured": false, "order": 23, "rail": 99, "image": "img/caps.webp", "gallery": ["img/p19.webp"], "hang": "cord"}, {"id": "tag-yellow", "name": "#GRACESZN Tee, Yellow", "price": 0, "category": "#GRACESZN", "style": "shirt", "color": "#5b2bd0", "pattern": "plain", "fabric": "", "description": "Where it all began: the first tees and the first hashtag.", "sizes": "", "featured": true, "order": 24, "rail": 3, "image": "img/tag-yellow.webp", "gallery": ["img/p3.webp", "img/p2.webp"], "hang": "hanger"}, {"id": "tag-white", "name": "#GRACESZN Tee, White", "price": 0, "category": "#GRACESZN", "style": "shirt", "color": "#5b2bd0", "pattern": "plain", "fabric": "", "description": "Where it all began: the first tees and the first hashtag.", "sizes": "", "featured": false, "order": 25, "rail": 99, "image": "img/tag-white.webp", "gallery": ["img/p4.webp", "img/p2.webp", "img/p5.webp"], "hang": "hanger"}];
+
+/* garment drawings */
+const SHAPES={
+ gown:'M76 62 Q100 80 124 62 L136 68 Q130 100 120 128 Q150 200 178 288 Q100 306 22 288 Q50 200 80 128 Q70 100 64 68Z',
+ dress:'M78 60 Q100 82 122 60 L154 72 L170 108 L148 118 L134 98 L124 138 L158 238 Q100 254 42 238 L76 138 L66 98 L52 118 L30 108 L46 72Z',
+ kaftan:'M80 58 Q100 78 120 58 L158 70 L192 168 L156 178 L148 150 L156 282 Q100 292 44 282 L52 150 L44 178 L8 168 L42 70Z',
+ shirt:'M78 56 L100 70 L122 56 L156 70 L184 188 L160 194 L140 118 L144 220 Q100 232 56 220 L60 118 L40 194 L16 188 L44 70Z',
+ jacket:'M76 56 L100 118 L124 56 L158 70 L184 210 L158 214 L140 124 L148 232 L106 236 L100 220 L94 236 L52 232 L60 124 L42 214 L16 210 L42 70Z',
+ trousers:'M66 62 L134 62 L152 288 L116 290 L100 128 L84 290 L48 288Z',
+ skirt:'M74 62 L126 62 L128 80 L166 232 Q100 252 34 232 L72 80Z'};
+const DETAIL={
+ gown:'M80 128 Q100 136 120 128 M92 138 Q76 210 62 291 M108 138 Q124 210 138 291 M100 136 V297',
+ dress:'M76 138 Q100 146 124 138 M88 144 L72 241 M112 144 L128 241',
+ kaftan:'M80 58 Q100 122 120 58 M86 61 Q100 108 114 61 M100 96 V150',
+ shirt:'M100 70 V226 M78 56 L86 84 L100 70 L114 84 L122 56 M112 108 H130 V130 H112Z',
+ jacket:'M76 56 L84 98 L74 102 L100 150 L126 102 L116 98 L124 56 M100 150 V220 M66 184 H86 M114 184 H134',
+ trousers:'M66 76 H134 M100 76 V128 M78 90 L66 286 M122 90 L134 286',
+ skirt:'M72 80 H128 M88 84 L68 240 M100 84 V243 M112 84 L132 240'};
+let uid=0;
+const safeColor=c=>/^#[0-9a-f]{6}$/i.test(c)?c:'#b52d5c';
+const safeImg=u=>typeof u==='string'&&/^(img\/[\w-]+\.(webp|png)$|\/_blob\/|data:image\/|blob:)/.test(u)?u:'';
+function hanger(){return ''}
+function _oldHanger(){return '<path d="M100 46 V30 C100 24 113 22 112 12 C111 1 91 1 90 12" fill="none" stroke="#e2bd45" stroke-width="3" stroke-linecap="round"/><path d="M100 44 L48 70 Q44 76 52 75 L100 58 L148 75 Q156 76 152 70Z" fill="#c99f2c" stroke="#7a5d0e" stroke-width="1"/>'}
+function art(p){
+ const img=safeImg(p.image);
+ if(img){
+  const bag=p.hang==='bag',cord=p.hang==='cord';
+  const top='';
+  return `<svg class="garment" viewBox="0 0 200 300" aria-hidden="true">${top}<image href="${esc(img)}" x="6" y="12" width="188" height="${cord?200:276}" preserveAspectRatio="xMidYMin meet"/></svg>`;
+ }
+ const k='g'+(++uid),st=SHAPES[p.style]?p.style:'dress',c=safeColor(p.color);
+ const pat={stripe:'<path d="M3 0V12" stroke="#fff" stroke-width="3" opacity=".55"/>',dot:'<circle cx="6" cy="6" r="1.9" fill="#fff" opacity=".6"/>',diamond:'<path d="M6 1L11 6L6 11L1 6Z" fill="none" stroke="#fff6d8" stroke-width="1.2" opacity=".65"/><circle cx="6" cy="6" r="1.2" fill="#14231f" opacity=".6"/>'}[p.pattern]||'';
+ return `<svg class="garment" viewBox="0 0 200 300" aria-hidden="true"><defs><linearGradient id="${k}s"><stop offset="0" stop-color="#000" stop-opacity=".34"/><stop offset=".32" stop-color="#fff" stop-opacity=".14"/><stop offset=".55" stop-color="#000" stop-opacity=".04"/><stop offset=".74" stop-color="#fff" stop-opacity=".1"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></linearGradient><pattern id="${k}p" width="12" height="12" patternUnits="userSpaceOnUse">${pat}</pattern></defs>${hanger()}<path d="${SHAPES[st]}" fill="${c}"/><path d="${SHAPES[st]}" fill="url(#${k}p)"/><path d="${SHAPES[st]}" fill="url(#${k}s)"/><path d="${DETAIL[st]}" fill="none" stroke="#000" stroke-opacity=".28" stroke-width="1.6"/></svg>`;
+}
+
+/* state */
+let items=[],filter='All';
+
+/* carousel */
+const stage=$('#stage'),rail=$('#rail');
+let ring=[],angle=0,vel=0,target=null,hover=false,pointerX=0,overItem=false,drag=null,moved=0,W=0,H=0,front=-1,last=performance.now(),sway=0,swayV=0,t0=0,mxs=0,lkey='',lastE=0;
+function buildRing(){
+ stage.querySelectorAll('.orbit').forEach(e=>e.remove());
+ ring=items.filter(p=>p.featured).sort((x,y)=>(x.rail||0)-(y.rail||0)||(x.order||0)-(y.order||0)).slice(0,10).map((p,i)=>{
+  const b=document.createElement('button');b.className='orbit';b.setAttribute('aria-label',`${p.name}, ${money(p.price)}`);
+  b.innerHTML=`<span class="swing"><span class="lift">${art(p)}</span></span>`;
+  b.addEventListener('click',e=>{if(moved>8&&e.detail)return;openViewer(p,b)});
+  b.addEventListener('focus',()=>{if(b.matches(':focus-visible'))turnTo(i)});
+  b.addEventListener('pointerenter',()=>overItem=true);b.addEventListener('pointerleave',()=>overItem=false);
+  stage.appendChild(b);return{p,el:b,swing:b.firstChild};
+ });
+ $('#pager').replaceChildren(...ring.map((o,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label','Show '+o.p.name);b.onclick=()=>turnTo(i);return b}));
+ front=-1;overItem=false;measure();
+ if(!ring.length){$('#caption b').textContent='The carousel is empty';$('#caption span').textContent='Featured pieces will float here.';$('#cview').hidden=true}
+}
+function measure(){W=stage.clientWidth;H=stage.clientHeight;lkey='';draw(0)}
+function draw(){
+  const n=ring.length,now=performance.now(),tt=now/1000;
+  if(n&&!t0)t0=now;
+  const e=calm?1:1-Math.pow(1-Math.min(1,(now-t0)/1700),3);
+  mxs+=(pointerX-mxs)*.08;
+  const desk=W>=1000,hdr=desk?88:255,foot=desk?165:165;
+  const Dw=desk?Math.min(W*.56,1000):Math.min(W*.94,520),deckH=Dw*.13,ext=deckH/2+46;
+  const ih=Math.max(150,Math.min(desk?470:330,(H-foot-ext-hdr)/1.1)),iw=ih*2/3;
+  const cx=desk?W*.6:W/2,top=hdr+ih*.08,rx=Math.max(0,(Dw-iw*.62)/2-iw*.04)*e,ry=ih*.05,deckY=top+ih*1.02,ringY=top-ih*.02;
+  const key=[W,H].join();
+  if(key!==lkey||e<1||lastE<1){
+   lkey=key;lastE=e;const hero=stage.parentElement,P=(id,css)=>{$(id).style.cssText=css};
+   hero.style.setProperty('--cx',cx+'px');hero.style.setProperty('--dw',Dw+'px');hero.style.setProperty('--midy',(top+ih*.5)+'px');stage.style.setProperty('--e',e);
+   const ringH=Dw*.15,bodyL=cx-Dw/2;
+   P('#ringTop',`left:${bodyL+Dw*.01}px;top:${ringY-ringH/2}px;width:${Dw*.98}px;height:${ringH}px`);
+   P('#drum',`left:${bodyL}px;top:${ringY}px;width:${Dw}px;height:${deckY-ringY}px`);
+   P('#glassFront',`left:${bodyL}px;top:${ringY}px;width:${Dw}px;height:${deckY-ringY}px`);
+   P('#beams',`left:${cx-Dw*.45}px;top:${ringY}px;width:${Dw*.9}px;height:${deckY-ringY}px`);
+   P('#deck1',`left:${cx-Dw*.51}px;top:${deckY-deckH/2}px;width:${Dw*1.02}px;height:${deckH}px`);
+   P('#deck2',`left:${cx-Dw*.56}px;top:${deckY-deckH/2+deckH*.34}px;width:${Dw*1.12}px;height:${deckH*1.08}px`);
+   P('#deck3',`left:${cx-Dw*.62}px;top:${deckY-deckH/2+deckH*.7}px;width:${Dw*1.24}px;height:${deckH*1.16}px`);
+   P('#pool',`left:${cx-Dw*.5}px;top:${deckY-deckH*.3}px;width:${Dw}px;height:${deckH*.9}px`);
+   P('#rimFront',`left:${cx-Dw*.49}px;top:${deckY}px;width:${Dw*.98}px;height:${deckH*.5}px`);
+  }
+  let best=-2,bi=0;
+  ring.forEach((o,i)=>{
+   const a=angle+i*2*Math.PI/n,z=Math.cos(a),d=(z+1)/2,s=.5+.5*Math.pow(d,1.5);
+   const x=cx+Math.sin(a)*rx,y=top+z*ry+(calm?0:Math.sin(tt*1.1+i*1.7)*8);
+   const rot=-Math.sin(a)*22+(calm?0:mxs*8*d);
+   Object.assign(o.el.style,{width:iw+'px',height:ih+'px',zIndex:Math.round(d*20)+1,opacity:((.3+.7*Math.pow(d,1.1))*e).toFixed(3),
+    filter:`brightness(${(.5+.5*d).toFixed(3)}) blur(${((1-d)*1.4).toFixed(2)}px)`,
+    transform:`translate(${x-iw/2}px,${y}px) scale(${s.toFixed(4)}) perspective(1100px) rotateY(${rot.toFixed(2)}deg)`});
+   o.swing.style.transform=`rotate(${sway*(i%2?1:.75)}deg)`;
+   if(z>best){best=z;bi=i}
+  });
+  if(n&&bi!==front){front=bi;[...$('#pager').children].forEach((b,j)=>b.setAttribute('aria-current',j===bi));$('#cview').hidden=false;{const c=$('#caption');c.classList.remove('swap');void c.offsetWidth;c.classList.add('swap')}$('#caption b').textContent=ring[bi].p.name;const dsc=clean(ring[bi].p.description);$('#caption span').textContent=money(ring[bi].p.price)+(dsc?'. '+dsc.slice(0,62)+(dsc.length>62?'…':''):'')}
+}
+function turnTo(i){const n=ring.length;if(!n)return;let t=-i*2*Math.PI/n;t+=Math.round((angle-t)/(2*Math.PI))*2*Math.PI;target=t}
+function step(dir){const n=ring.length;if(!n)return;const u=2*Math.PI/n,base=target??angle;target=(Math.round(base/u)-dir)*u}
+function tick(now){
+ const dt=Math.min((now-last)/1000,.05);last=now;
+ const before=angle,paused=!$('#viewer').hidden||!$('#admin').hidden;
+ if(!paused&&!drag){
+  if(target!==null){angle+=(target-angle)*Math.min(1,dt*7);if(Math.abs(target-angle)<.002){angle=target;target=null}vel=0}
+  else{
+   let want=0;
+   if(hover&&!calm){const dir=pointerX<-.08?1:-1;want=dir*(.22+Math.pow(Math.abs(pointerX),1.6)*1.1)*(overItem?.35:1)}
+   vel+=(want-vel)*Math.min(1,dt*3.5);angle+=vel*dt;
+  }
+ }
+ const speed=dt?(angle-before)/dt:0;
+ swayV+=((calm?0:-speed*7)-sway)*38*dt-swayV*3.2*dt;sway=Math.max(-14,Math.min(14,sway+swayV*dt));
+ if(!paused)draw();
+ requestAnimationFrame(tick);
+}
+stage.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){hover=true;target=null}});
+stage.addEventListener('pointerleave',()=>{hover=false});
+stage.addEventListener('pointerdown',e=>{drag={x:e.clientX,a:angle};moved=0;target=null});
+addEventListener('pointermove',e=>{
+ const r=stage.getBoundingClientRect();pointerX=Math.max(-1,Math.min(1,(e.clientX-r.left)/r.width*2-1));
+ if(drag){const dx=e.clientX-drag.x;moved=Math.max(moved,Math.abs(dx));if(moved>8){stage.classList.add('dragging');angle=drag.a+dx/240}}
+});
+function endDrag(){drag=null;stage.classList.remove('dragging')}
+addEventListener('pointerup',endDrag);addEventListener('pointercancel',endDrag);
+stage.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){e.preventDefault();step(-1)}if(e.key==='ArrowRight'){e.preventDefault();step(1)}});
+$('#cview').onclick=()=>{if(ring[front])openViewer(ring[front].p,ring[front].el)};
+$('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
+new ResizeObserver(measure).observe(stage);
+
+/* hanging rack */
+function buildRack(){
+ const cats=['All',...new Set(items.map(p=>p.category))];if(!cats.includes(filter))filter='All';
+ $('#filters').replaceChildren(...cats.map(c=>{const b=document.createElement('button');b.textContent=c;b.setAttribute('aria-pressed',c===filter);b.onclick=()=>{filter=c;buildRack()};return b}));
+ const show=items.filter(p=>filter==='All'||p.category===filter);
+ $('#rack').replaceChildren(...show.map(p=>{
+  const b=document.createElement('button');b.className='hung';
+  b.innerHTML=`<span class="turn">${art(p)}</span><span class="label"><b>${esc(p.name)}</b>${esc(money(p.price))}</span>`;
+  b.onclick=()=>openViewer(p,b.querySelector('.turn'));return b}));
+ if(!show.length)$('#rack').innerHTML='<p class="empty">No pieces on this rail yet. New arrivals will appear here.</p>';
+ requestAnimationFrame(()=>{const r=$('#rack');$('#rackhint').hidden=r.scrollWidth<=r.clientWidth+4});
+}
+
+/* bring a piece forward */
+let origin=null,current=null,size='',closing=false;
+function flight(){
+ const a=origin.getBoundingClientRect(),b=$('#forward').getBoundingClientRect();
+ const bh=Math.min(b.height,b.width*1.5);
+ return `translate(${a.left+a.width/2-b.left-b.width/2}px,${a.top+a.height/2-b.top-b.height/2}px) scale(${Math.max(.15,a.height/bh)})`;
+}
+function showShots(p){
+ const shots=['',...(Array.isArray(p.gallery)?p.gallery:[]).map(safeImg).filter(Boolean)];
+ const pick=i=>{$('#forward').innerHTML=i?`<img class="shot" src="${esc(shots[i])}" alt="${esc(p.name)}, photo ${i}">`:art(p);[...$('#thumbs').children].forEach((c,j)=>c.setAttribute('aria-pressed',i===j))};
+ $('#thumbs').replaceChildren(...shots.map((u,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',i?'Photo '+i:'On the hanger');b.innerHTML=u?`<img src="${esc(u)}" alt="">`:art(p);b.onclick=()=>pick(i);return b}));
+ $('#thumbs').hidden=shots.length<2;pick(0);
+}
+let shop={};
+const clean=v=>String(v??'').trim();
+function waNumber(v){
+ let d=clean(v).replace(/\(0\)/g,'').replace(/\D/g,'');
+ if(d.startsWith('00'))d=d.slice(2);else if(d.length===10&&d[0]==='0')d='233'+d.slice(1);
+ return d.length>=10&&d.length<=15&&d[0]!=='0'?d:'';
+}
+const qty=()=>Math.max(1,Math.min(99,parseInt($('#oqty').value,10)||1));
+function orderText(){
+ const p=current,sz=size||clean($('#osize').value),n=qty(),name=clean($('#oname').value),place=clean($('#oplace').value);
+ return ['Hello Graceseason, I would like to place an order.',`Item: ${p.name}`,sz?`Size: ${sz}`:'',`Quantity: ${n}`,
+  p.price>0?`Price each: ${money(p.price)}\nItems total: ${money(p.price*n)}`:'Please send me the price.',
+  name?`Name: ${name}`:'',place?`Delivery location: ${place}`:''].filter(Boolean).join('\n');
+}
+function updateOrder(){
+ if(!current)return;
+ const num=waNumber(shop.whatsapp),a=$('#wa');a.hidden=!num;$('#wanote').hidden=!num;
+ if(num){a.href=`https://wa.me/${num}?text=${encodeURIComponent(orderText())}`;$('#wanote').textContent='WhatsApp opens with your order filled in. Press send there to place it.'}
+ $('#enquire').textContent='Copy order message';$('#enqbox').hidden=true;
+}
+function showPay(){
+ const rows=[];
+ if(clean(shop.momoNumber))rows.push({title:['Mobile Money',clean(shop.momoNetwork)].filter(Boolean).join(', '),number:clean(shop.momoNumber),extra:clean(shop.momoName)});
+ if(clean(shop.accountNumber))rows.push({title:[clean(shop.bankName)||'Bank transfer',clean(shop.bankBranch)].filter(Boolean).join(', '),number:clean(shop.accountNumber),extra:clean(shop.accountName)});
+ $('#pay').hidden=!rows.length;
+ $('#paynote').textContent=(current?.price>0?'Send your order first and wait for Graceseason to confirm the total, including any delivery fee.':'Send your order first and wait for Graceseason to confirm the price.')+' Check that the account name matches before you pay.';
+ $('#payrows').replaceChildren(...rows.map(r=>{
+  const d=document.createElement('div');d.className='payrow';
+  d.innerHTML=`<div>${esc(r.title)}<strong>${esc(r.number)}</strong>${esc(r.extra)}</div><button type="button">Copy</button>`;
+  const b=d.querySelector('button');
+  b.onclick=async()=>{try{await navigator.clipboard.writeText(r.number);b.textContent='Copied'}catch{getSelection().selectAllChildren(d.querySelector('strong'));b.textContent='Selected'}};
+  return d}));
+}
+function fillShop(){const f=$('#shopform');if(f.contains(document.activeElement))return;for(const el of f.elements)if(el.name)el.value=shop[el.name]??''}
+function applyShop(v){shop=v||{};fillShop();if(!$('#viewer').hidden&&current){updateOrder();showPay()}}
+function logOrder(){
+ if(!db||!current)return;
+ const n=qty(),pr=Number(current.price)||0;
+ db.collection('orders').add({itemId:String(current.id||''),item:current.name,size:size||clean($('#osize').value),qty:n,customer:clean($('#oname').value),location:clean($('#oplace').value),price:pr,total:pr*n,status:'new',createdAt:firebase.firestore.FieldValue.serverTimestamp()}).catch(()=>{});
+}
+$('#wa').addEventListener('click',logOrder);
+['#osize','#oqty','#oname','#oplace'].forEach(q=>$(q).addEventListener('input',updateOrder));
+$('#shopform').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const v=Object.fromEntries([...new FormData(e.target)].map(([k,x])=>[k,clean(x)]));
+ if(v.whatsapp&&!waNumber(v.whatsapp)){$('#shopmsg').textContent='Not saved. Check the WhatsApp number. For numbers outside Ghana, include the country code.';return}
+ $('#shopsave').disabled=true;$('#shopmsg').textContent='Saving…';
+ try{
+  if(db)await db.doc('settings/shop').set(v);else localStorage.setItem(KEY+'-shop',JSON.stringify(v));
+  applyShop(v);$('#shopmsg').textContent='Shop details saved.';
+ }catch{$('#shopmsg').textContent='Not saved. Check your access and try again.'}
+ $('#shopsave').disabled=false;
+});
+function openViewer(p,from){
+ current=p;origin=from;size='';closing=false;
+ $('#vname').textContent=p.name;$('#vprice').textContent=money(p.price);$('#vdesc').textContent=p.description||'';
+ $('#vfacts').innerHTML=[['Collection',p.category],['Fabric',p.fabric]].filter(r=>r[1]).map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('');
+ $('#vsizes').replaceChildren(...String(p.sizes||'').split(',').map(s=>s.trim()).filter(Boolean).map(s=>{
+  const b=document.createElement('button');b.textContent=s;b.setAttribute('aria-pressed','false');
+  b.onclick=()=>{size=s;[...$('#vsizes').children].forEach(c=>c.setAttribute('aria-pressed',c===b));updateOrder()};return b}));
+ $('#sizewrap').hidden=!!$('#vsizes').children.length;$('#osize').value='';$('#oqty').value=1;
+ updateOrder();showPay();
+ showShots(p);$('#viewer').hidden=false;$('#viewer').scrollTop=0;document.body.style.overflow='hidden';
+ if(!calm)$('#forward').animate([{transform:flight()},{transform:'translate(0,-12px) scale(1.03)',offset:.8},{transform:'none'}],{duration:750,easing:'cubic-bezier(.25,.8,.25,1)'});
+ requestAnimationFrame(()=>$('#viewer').classList.add('open'));$('#vclose').focus({preventScroll:true});
+}
+function closeViewer(){
+ if($('#viewer').hidden||closing)return;closing=true;$('#viewer').classList.remove('open');
+ if($('#forward img.shot'))showShots(current);
+ const done=()=>{$('#viewer').hidden=true;document.body.style.overflow='';closing=false;if(origin?.isConnected)(origin.closest('button')||origin).focus({preventScroll:true})};
+ if(calm||!origin?.isConnected)return done();
+ const an=$('#forward').animate([{transform:'none',opacity:1},{transform:flight(),opacity:.3}],{duration:450,easing:'ease-in'});an.onfinish=done;
+}
+$('#vclose').onclick=closeViewer;
+$('#viewer').addEventListener('click',e=>{if(e.target.id==='veil'||e.target.classList.contains('sheet'))closeViewer()});
+$('#enquire').onclick=async()=>{
+ const text=orderText();
+ try{await navigator.clipboard.writeText(text);$('#enquire').textContent='Copied order message'}
+ catch{const f=$('#enqbox');f.hidden=false;f.value=text;f.select()}
+};
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#acct').hidden)closeAcct();else if(!$('#viewer').hidden)closeViewer();else closeAdmin()}});
+
+function render(){buildRing();buildRack();buildList();$('#cats').innerHTML=[...new Set(items.map(p=>p.category))].map(c=>`<option value="${esc(c)}">`).join('')}
+
+/* storage: shared database when available, this browser otherwise */
+let db=null;
+const KEY='graceseason-preview-v2';
+const sortItems=a=>a.sort((x,y)=>(x.order||0)-(y.order||0));
+function localItems(){try{const v=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(v))return v}catch{}return SAMPLES.map(p=>({...p}))}
+function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(items));return true}catch{return false}}
+const FB=window.FIREBASE_CONFIG&&!/YOUR_/.test(window.FIREBASE_CONFIG.apiKey||'YOUR_');
+async function init(){
+ let canAdmin=false;
+ if(FB){
+  try{
+   firebase.initializeApp(window.FIREBASE_CONFIG);db=firebase.firestore();
+   $('#anote').textContent='Changes save to the shared database and appear for every visitor.';
+   db.doc('settings/shop').onSnapshot(d=>applyShop(d.data()),()=>{$('#shopmsg').textContent='Shop details could not load. Reload before editing them.';$('#shopsave').disabled=true});
+   db.collection('products').onSnapshot(s=>{items=sortItems(s.docs.map(d=>({...d.data(),id:d.id})));
+    emptyDb=!items.length;if(emptyDb)items=SAMPLES.map(p=>({...p}));$('#seedBtn').hidden=!emptyDb;render()},()=>{$('#caption b').textContent='The collection could not load';$('#caption span').textContent='Reload the page to try again.'});
+   firebase.auth().onAuthStateChanged(async u=>{
+    acct={user:u,prof:null};
+    if(u){try{acct.prof=(await db.doc('users/'+u.uid).get()).data()||null}catch{}}
+    paintAccount();
+   });
+  }catch{db=null}
+ }
+ if(!db){
+  $('#anote').textContent='Practice mode: Firebase is not connected, so changes are kept only in this browser.';
+  items=localItems();render();
+  try{applyShop(JSON.parse(localStorage.getItem(KEY+'-shop')))}catch{}
+  canAdmin=true;
+ }
+ if(!db)$('#adminBtn').hidden=!canAdmin;
+}
+let emptyDb=false,acct={user:null,prof:null},creating=false;
+function paintAccount(){
+ const u=acct.user,p=acct.prof,ok=p?.status==='approved',staff=ok&&(p.role==='admin'||p.role==='executive');
+ $('#adminBtn').hidden=!(ok&&p.role==='admin');
+ $('#staffLink').hidden=!staff;
+ $('#hi').hidden=!u;$('#hi').textContent=u?'Hi, '+((p?.name||u.email||'').split(' ')[0]):'';
+ $('#signBtn').textContent=u?'Sign out':'Sign in';
+ if(p?.role==='executive'&&p.status==='pending'&&!sessionStorage.getItem('gs-pend')){sessionStorage.setItem('gs-pend','1');openAcct('in');$('#atMsg').className='ok';$('#atMsg').textContent='Signed in. Your executive registration is waiting for the IT admin to approve it.'}
+ if(u&&p?.name&&!$('#oname').value)$('#oname').value=p.name;
+}
+function openAcct(m){
+ if(!db){alert('Accounts need Firebase connected. Add your keys to firebase-config.js.');return}
+ setAcct(m||'in');$('#acct').hidden=false;document.body.style.overflow='hidden';$('#atEmail').focus()}
+function closeAcct(){$('#acct').hidden=true;if($('#viewer').hidden&&$('#admin').hidden)document.body.style.overflow=''}
+function setAcct(m){
+ const up=m==='up';$('#atIn').setAttribute('aria-pressed',!up);$('#atUp').setAttribute('aria-pressed',up);
+ $('#atTitle').textContent=up?'Create account':'Sign in';$('#atGo').textContent=up?'Sign up':'Sign in';
+ ['atType','atNameWrap','atPhoneWrap'].forEach(i=>$('#'+i).hidden=!up);
+ $('#atPass').autocomplete=up?'new-password':'current-password';$('#atMsg').textContent='';$('#atMsg').className='';$('#acct').dataset.mode=m}
+$('#atIn').onclick=()=>setAcct('in');$('#atUp').onclick=()=>setAcct('up');$('#atClose').onclick=closeAcct;
+$('#acct').addEventListener('click',e=>{if(e.target.id==='acct')closeAcct()});
+$('#signBtn').onclick=()=>{if(acct.user){sessionStorage.removeItem('gs-pend');firebase.auth().signOut()}else openAcct('in')};
+$('#footJoin').onclick=e=>{e.preventDefault();openAcct('up')};
+$('#atForm').addEventListener('submit',async e=>{
+ e.preventDefault();const up=$('#acct').dataset.mode==='up',msg=$('#atMsg');msg.className='';msg.textContent='';
+ const email=clean($('#atEmail').value),pass=$('#atPass').value;
+ if(!email||pass.length<8){msg.textContent='Enter your email and a password of at least 8 characters.';return}
+ $('#atGo').disabled=true;
+ try{
+  if(up){
+   const name=clean($('#atName').value),kind=$('#atForm').elements.kind.value;
+   if(!name){msg.textContent='Enter your full name.';$('#atGo').disabled=false;return}
+   const c=await firebase.auth().createUserWithEmailAndPassword(email,pass);
+   const prof={name,email,phone:clean($('#atPhone').value),role:kind,status:kind==='executive'?'pending':'approved',createdAt:firebase.firestore.FieldValue.serverTimestamp()};
+   await db.doc('users/'+c.user.uid).set(prof);
+   acct={user:c.user,prof};paintAccount();
+   if(kind==='executive'){msg.className='ok';msg.textContent='Registered. The IT admin must approve you before you can see sales.';sessionStorage.setItem('gs-pend','1')}
+   else closeAcct();
+  }else{await firebase.auth().signInWithEmailAndPassword(email,pass);closeAcct()}
+ }catch(err){msg.textContent=(err.code||err.message||'Something went wrong').replace('auth/','').replace(/-/g,' ')}
+ $('#atGo').disabled=false;
+});
+
+$('#seedBtn').onclick=async()=>{
+ if(!db||!emptyDb)return;const b=db.batch();SAMPLES.forEach(p=>b.set(db.collection('products').doc(p.id),p));
+ try{await b.commit();$('#msg').textContent='Starter collection saved.'}catch{$('#msg').textContent='Not saved. Sign in as IT admin and try again.'}
+};
+/* admin */
+const form=$('#form');
+let editing=null,photoBlob=null,photoURL='',busy=false,armed=null;
+function draft(){const f=new FormData(form);return{hang:photoURL?'hanger':editing?.hang,style:f.get('style'),color:f.get('color'),pattern:editing?.pattern||'plain',image:photoURL||editing?.image||''}}
+function preview(){$('#thumb').innerHTML=art(draft())}
+form.addEventListener('input',e=>{if(e.target.type!=='file')preview()});
+function resetForm(){editing=null;photoBlob=null;photoURL='';form.reset();$('#save').textContent='Add to site';$('#msg').textContent='';preview()}
+$("#clearBtn").onclick=resetForm;
+async function processPhoto(file,cut){
+ const bmp=await createImageBitmap(file),k=Math.min(1,700/Math.max(bmp.width,bmp.height));
+ const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
+ const x=c.getContext('2d');x.drawImage(bmp,0,0,c.width,c.height);
+ if(cut){ /* clear near-white pixels connected to the edges */
+  const w=c.width,h=c.height,im=x.getImageData(0,0,w,h),d=im.data,seen=new Uint8Array(w*h),q=[];
+  const add=i=>{if(seen[i])return;seen[i]=1;const j=i*4;if(d[j+3]<10||(Math.min(d[j],d[j+1],d[j+2])>225)){d[j+3]=0;q.push(i)}};
+  for(let i=0;i<w;i++){add(i);add((h-1)*w+i)}for(let i=0;i<h;i++){add(i*w);add(i*w+w-1)}
+  while(q.length){const i=q.pop(),px=i%w;if(px>0)add(i-1);if(px<w-1)add(i+1);if(i>=w)add(i-w);if(i<w*(h-1))add(i+w)}
+  x.putImageData(im,0,0);
+ }
+ const url=c.toDataURL('image/webp',.8);
+ const blob=await new Promise(r=>c.toBlob(r,'image/webp',.8));
+ return{url,blob};
+}
+async function loadPhoto(){
+ const f=$('#photo').files[0];if(!f)return;
+ try{const r=await processPhoto(f,$('#cutout').checked);photoBlob=r.blob;photoURL=r.url;$('#msg').textContent='';preview()}
+ catch{photoBlob=null;photoURL='';$('#msg').textContent='That photo could not be read. Choose a JPG, PNG or WebP file.'}
+}
+$('#photo').onchange=loadPhoto;$('#cutout').onchange=loadPhoto;
+form.addEventListener('submit',async e=>{
+ e.preventDefault();if(busy)return;busy=true;$('#save').disabled=true;$('#msg').textContent='Saving…';
+ const f=new FormData(form),was=editing;
+ const p={rail:was?.rail??0,gallery:photoURL?[]:was?.gallery||[],hang:photoURL?'hanger':was?.hang||'hanger',name:f.get('name').trim(),price:Number(f.get('price')),category:f.get('category').trim(),sizes:f.get('sizes').trim(),fabric:f.get('fabric').trim(),description:f.get('description').trim(),style:f.get('style'),color:f.get('color'),pattern:was?.pattern||'plain',featured:f.has('featured'),image:was?.image||'',order:was?was.order:-Date.now()};
+ if(was&&was.stock!=null)p.stock=was.stock;
+ const id=was?was.id:'p'+Date.now().toString(36);
+ if(p.image.length>900000){$('#msg').textContent='Not saved. That photo is too large. Try a smaller photo.';busy=false;$('#save').disabled=false;return}
+ try{
+  if(photoURL){
+   p.image=photoURL;
+  }
+  if(db)await db.collection('products').doc(id).set(p);
+  else{const full={...p,id};items=sortItems(was?items.map(i=>i.id===id?full:i):[full,...items]);const ok=saveLocal();render();if(!ok)throw new Error('Added for now, but this browser has no room to keep it.')}
+  resetForm();$('#msg').textContent=was?'Changes saved.':'Added to site.';
+ }catch(err){$('#msg').textContent='Not saved. '+(err?.message||'Check your connection and try again.')}
+ busy=false;$('#save').disabled=false;
+});
+function buildList(){
+ $('#list').replaceChildren(...items.map(p=>{
+  const li=document.createElement('li');
+  li.innerHTML=`<div class="mini">${art(p)}</div><div><b>${esc(p.name)}</b><br>${esc(money(p.price))}</div><button type="button">Edit</button><button type="button">${armed===p.id?'Confirm remove':'Remove'}</button>`;
+  const [ed,rm]=li.querySelectorAll('button');
+  ed.onclick=()=>{resetForm();editing=p;for(const k of ['name','price','category','sizes','fabric','description','style','color'])form.elements[k].value=k==='price'&&!p[k]?'':p[k]??'';form.elements.featured.checked=!!p.featured;$('#save').textContent='Save changes';preview();$('.panel').scrollTop=0};
+  rm.onclick=async()=>{
+   if(armed!==p.id){armed=p.id;buildList();return}
+   armed=null;
+   try{if(db)await db.collection('products').doc(p.id).delete();else{items=items.filter(i=>i.id!==p.id);saveLocal();render()}if(editing?.id===p.id)resetForm();$('#msg').textContent='Removed from site.'}
+   catch{$('#msg').textContent='Not removed. Check your access and try again.'}
+  };
+  return li}));
+}
+$('#adminBtn').onclick=()=>{$('#admin').hidden=false;document.body.style.overflow='hidden';preview();$('#aclose').focus()};
+function closeAdmin(){if($('#admin').hidden)return;$('#admin').hidden=true;armed=null;document.body.style.overflow='';buildList()}
+$('#aclose').onclick=closeAdmin;
+
+
+/* Bright: guided helper. Uses an AI endpoint if BRIGHT_ENDPOINT is set in firebase-config.js */
+const bLog=$('#blog'),bHist=[];
+const norm=t=>' '+t.toLowerCase().replace(/[^a-z0-9₵ ]/g,' ').replace(/\s+/g,' ')+' ';
+const has=(q,...w)=>w.some(x=>q.includes(' '+x));
+function bSay(t,who){
+ const d=document.createElement('div');d.className='bm '+who;d.textContent=t;
+ if(who==='bot'){const r=document.createElement('div');r.className='brow';const im=new Image();im.src='img/bright-head.webp';im.alt='';im.className='bav';r.append(im,d);bLog.append(r)}else bLog.append(d);
+ bLog.scrollTop=bLog.scrollHeight;return d}
+function bFind(q){
+ const stop=new Set(['the','a','of','and','for','shirt','price','how','much','is','what','size','sizes','in','do','you','have','cost','does']);
+ let best=null,sc=0;
+ for(const p of items){const w=norm(p.name).trim().split(' ').filter(x=>x.length>2&&!stop.has(x));const n=w.filter(x=>q.includes(' '+x)).length;if(n>sc){sc=n;best=p}}
+ return sc?best:null;
+}
+function bLocal(text){
+ const q=norm(text),p=bFind(q),cats=[...new Set(items.map(i=>i.category))].filter(Boolean);
+ if(p&&has(q,'price','cost','much','size','sizes','fabric','available','stock','how')){
+  const st=p.stock===0?' It is currently out of stock.':'';
+  return `${p.name}: ${p.price>0?money(p.price):'price on request, please ask Graceseason on WhatsApp'}.${p.sizes?' Sizes: '+p.sizes+'.':''}${p.fabric?' Fabric: '+p.fabric+'.':''}${st}\nTap it on the rail to open it and order.`;
+ }
+ if(has(q,'order','buy','purchase','get one','place'))return 'Ordering is simple:\n1. Tap a piece in the floating carousel or in the collection.\n2. Choose a size and quantity. Add your name and delivery location.\n3. Tap "Order on WhatsApp". A chat opens with your order already written.\n4. Press send in WhatsApp. The order only reaches Graceseason after you send it.\n5. Graceseason confirms the total with any delivery fee, then you pay using "How to pay".';
+ if(has(q,'pay','momo','mobile money','bank','transfer','account'))return 'Send your order on WhatsApp first and wait for Graceseason to confirm the total, including delivery. Then pay with the MoMo or bank details shown under "How to pay" on the item. Check that the account name matches before you pay, and never share a PIN or password with anyone.';
+ if(has(q,'deliver','shipping','ship','location','where'))return 'Type your delivery location when you order. Graceseason confirms the delivery fee together with your total on WhatsApp.';
+ if(has(q,'size','fit','measure'))return 'Each piece shows its available sizes when you open it. Pick a size, or type it in the Size box. If you are unsure, send the order and ask on WhatsApp before you pay.';
+ if(has(q,'whatsapp','contact','phone','call','reach','talk'))return 'Open any piece and tap "Order on WhatsApp" to chat with Graceseason directly. If you do not see that button, the shop has not saved its number yet.';
+ if(has(q,'collection','sell','products','clothes','clothing','catalog','what do you','available','list'))return cats.length?'Graceseason has: '+cats.join(', ')+'. Scroll to "The collection" and use the filter buttons to browse each one.':'The collection is loading. Please try again in a moment.';
+ if(has(q,'rail','carousel','spin','browse','navigate','use the site','how does','work'))return 'The pieces at the top float inside a glass display and turn on their own. Drag them, tap the small dots, use the arrow buttons, or the left and right arrow keys. Below, "The collection" lets you slide sideways, and hovering a piece turns it to face you. Tap any piece to see its price and details.';
+ if(has(q,'about','who','graceseason','faith','brand'))return 'Graceseason Apparel is a faith-inspired clothing brand: "Faith woven into every thread". Browse the collections and tap a piece to learn its story and order.';
+ if(has(q,'staff','executive','admin','login','sign in','register'))return 'Use "Sign in" at the top. Choose Sign up, then say whether you are a customer or an executive. Customers can start right away. Executives wait for the IT admin to approve them. You do not need an account to place an order.';
+ if(has(q,'thank'))return 'You are welcome! Ask me anything else about the site or ordering.';
+ if(has(q,'hi','hello','hey','good morning','good afternoon','good evening'))return 'Hello! I am Bright. I can show you around the site and walk you through ordering. What would you like to know?';
+ return 'I can help with how to order, payment, sizes, delivery, and what Graceseason sells. For anything else, please message Graceseason on WhatsApp from any item.';
+}
+async function bAsk(text){
+ bSay(text,'me');bHist.push({role:'user',content:text});
+ const wait=bSay('','bot');wait.classList.add('typing');wait.innerHTML='<i></i><i></i><i></i>';let r='';
+ if(window.BRIGHT_ENDPOINT){
+  try{
+   const res=await fetch(window.BRIGHT_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:bHist.slice(-8),catalog:items.slice(0,40).map(p=>({name:p.name,price:p.price,category:p.category,sizes:p.sizes}))})});
+   if(res.ok)r=clean((await res.json()).reply);
+  }catch{}
+ }
+ if(!r){await new Promise(z=>setTimeout(z,500));r=bLocal(text)}
+ wait.classList.remove('typing');wait.textContent=r;bHist.push({role:'assistant',content:r});bLog.scrollTop=bLog.scrollHeight;
+}
+function bOpen(open){$('#bright').hidden=!open;$('#bTog').setAttribute('aria-expanded',open);$('#bWrap').hidden=open;if(open)$('#bBubble').hidden=true;
+ if(open&&!bLog.children.length){bSay('👋 Hello! I am Bright, your Graceseason helper. I can show you around and help you order. How can I help you today?','bot');
+  $('#bchips').replaceChildren(...['How do I order?','How do I pay?','What do you sell?','How do I use the site?'].map(t=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>bAsk(t);return b}))}
+ if(open)$('#bin').focus()}
+$('#bTog').onclick=()=>bOpen($('#bright').hidden);$('#bhx').onclick=()=>{bOpen(false);$('#bTog').focus()};
+$('#bBx').onclick=()=>{$('#bBubble').hidden=true;sessionStorage.setItem('gs-bb','1')};
+if(!sessionStorage.getItem('gs-bb'))setTimeout(()=>{if($('#bright').hidden){$('#bBubble').hidden=false;setTimeout(()=>{$('#bBubble').hidden=true},10000)}},1800);
+$('#bform').onsubmit=e=>{e.preventDefault();const v=clean($('#bin').value);if(v){$('#bin').value='';bAsk(v)}};
+
+requestAnimationFrame(tick);
+init();
+</script>
+</body>
+</html>
