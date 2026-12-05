@@ -4,29 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Graceseason Apparel · Staff area</title>
-<link href="https://fonts.googleapis.com/css2?family=Italiana&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--room:#07040f;--mist:#f4f0fb;--ink:#0a0f0b;--brass:#a78bfa;--green:#5b2bd0;--line:#ddd5ee;--bad:#a4241b;--display:'Italiana',Georgia,serif;--body:'Figtree',system-ui,sans-serif}
+:root{--room:#0a0d0a;--mist:#f1f2ef;--ink:#101410;--brass:#6fd39a;--green:#14532d;--line:#e0e3de;--bad:#a4241b;--display:'Figtree',system-ui,sans-serif;--body:'Figtree',system-ui,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0}body{font-family:var(--body);background:var(--mist);color:var(--ink);line-height:1.5}
 header{background:var(--room);color:#fff;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px clamp(16px,4vw,48px);border-bottom:3px solid var(--brass)}
-.brand{font-family:var(--display);font-size:26px;color:#c4a7ff;text-decoration:none}.brand small{font-family:var(--body);font-size:13px;color:var(--brass);margin-left:6px}
+.brand{font-family:var(--display);font-size:26px;color:#fff;font-weight:700;text-decoration:none}.brand small{font-family:var(--body);font-size:13px;color:var(--brass);margin-left:6px}
 header a,header button{color:#fff}header nav{display:flex;gap:14px;align-items:center;font-size:14px}
 main{max-width:1080px;margin:0 auto;padding:22px clamp(14px,3vw,32px) 60px}
-h2{font-family:var(--display);font-weight:400;color:var(--green);font-size:30px;margin-bottom:10px}
+h2{font-family:var(--display);font-weight:700;color:var(--green);font-size:30px;margin-bottom:10px}
 .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:18px}
 label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:500;flex:1;min-width:130px}
 input,select,button{font:inherit;color:inherit}
-input,select{border:1px solid #c2b4e4;border-radius:8px;padding:9px 11px;background:#fff;width:100%}
-button{cursor:pointer;border:1px solid #b9a8e0;background:#fff;border-radius:99px;padding:8px 18px}
-button.solid{background:var(--green);border-color:var(--green);color:#c4a7ff;font-weight:500}
+input,select{border:1px solid #c9cec7;border-radius:8px;padding:9px 11px;background:#fff;width:100%}
+button{cursor:pointer;border:1px solid #c9cec7;background:#fff;border-radius:99px;padding:8px 18px}
+button.solid{background:var(--green);border-color:var(--green);color:#fff;font-weight:500}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:10px}
-.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.tabs button[aria-pressed=true]{background:var(--green);color:#c4a7ff;border-color:var(--green)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.tabs button[aria-pressed=true]{background:var(--green);color:#fff;border-color:var(--green)}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
 .stat{background:var(--mist);border-radius:10px;padding:12px}.stat b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.stat span{font-size:13px;color:#4a5b53}
 .scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
 td input{min-width:80px;padding:6px 8px}.msg{min-height:22px;font-size:14px;color:var(--bad)}.ok{color:var(--green)}
 [hidden]{display:none!important}.bar{height:10px;background:var(--green);border-radius:6px;min-width:3px}
-:focus-visible{outline:2px solid #a88414;outline-offset:2px}
+:focus-visible{outline:2px solid #1b7a43;outline-offset:2px}
 </style>
 </head>
 <body>
@@ -38,7 +38,7 @@ td input{min-width:80px;padding:6px 8px}.msg{min-height:22px;font-size:14px;colo
   <h2>Staff area</h2>
   <p id="authMsg" class="msg" role="status"></p>
   <p style="margin:8px 0 14px">Sign in or sign up from the shop page. Executives choose "An executive" when signing up and wait for the IT admin to approve them.</p>
-  <a class="solid" href="index.html" style="display:inline-block;text-decoration:none;border-radius:99px;padding:9px 20px;background:var(--green);color:#c4a7ff">Go to the shop to sign in</a>
+  <a class="solid" href="index.html" style="display:inline-block;text-decoration:none;border-radius:99px;padding:9px 20px;background:var(--green);color:#fff">Go to the shop to sign in</a>
 </section>
 
 <section id="pending" class="card" hidden><h2 id="pTitle">Waiting for approval</h2><p id="pText">Your registration was received. The IT admin must approve it before you can see sales.</p></section>
