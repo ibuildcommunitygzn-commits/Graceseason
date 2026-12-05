@@ -389,6 +389,7 @@ label.radio input{margin-top:5px}label.radio small{display:block;color:var(--mut
     <div class="top"><h2 id="atitle">Manage clothing</h2><button class="btn" id="aclose">Close</button></div>
     <p class="note" id="anote"></p>
     <button class="btn solid" id="seedBtn" hidden style="margin-bottom:14px">Save the starter collection to the database</button>
+    <button class="btn" id="delAll" style="margin:0 0 14px;border-color:#a4241b;color:#a4241b">Delete all clothing</button>
     <details class="shop"><summary>WhatsApp and payment details</summary>
       <form id="shopform">
         <label class="wide">WhatsApp number for orders<input name="whatsapp" inputmode="tel" maxlength="20" placeholder="024 000 0000 or +233 24 000 0000"></label>
@@ -616,7 +617,8 @@ function showPay(){
   return d}));
 }
 function fillShop(){const f=$('#shopform');if(f.contains(document.activeElement))return;for(const el of f.elements)if(el.name)el.value=shop[el.name]??''}
-function applyShop(v){shop=v||{};fillShop();paintContact();if(!$('#viewer').hidden&&current){updateOrder();showPay()}}
+let cleared=false;
+function applyShop(v){shop=v||{};cleared=!!shop.catalogCleared;if(emptyDb&&cleared){items=[];render()}fillShop();paintContact();if(!$('#viewer').hidden&&current){updateOrder();showPay()}}
 function logOrder(){
  if(!db||!current)return;
  const n=qty(),pr=Number(current.price)||0;
@@ -630,7 +632,7 @@ $('#shopform').addEventListener('submit',async e=>{
  if(v.whatsapp&&!waNumber(v.whatsapp)){$('#shopmsg').textContent='Not saved. Check the WhatsApp number. For numbers outside Ghana, include the country code.';return}
  $('#shopsave').disabled=true;$('#shopmsg').textContent='Saving…';
  try{
-  if(db)await db.doc('settings/shop').set(v);else localStorage.setItem(KEY+'-shop',JSON.stringify(v));
+  if(db)await db.doc('settings/shop').set(v,{merge:true});else localStorage.setItem(KEY+'-shop',JSON.stringify(v));
   applyShop(v);$('#shopmsg').textContent='Shop details saved.';
  }catch{$('#shopmsg').textContent='Not saved. Check your access and try again.'}
  $('#shopsave').disabled=false;
@@ -681,7 +683,7 @@ async function init(){
    $('#anote').textContent='Changes save to the shared database and appear for every visitor.';
    db.doc('settings/shop').onSnapshot(d=>applyShop(d.data()),()=>{$('#shopmsg').textContent='Shop details could not load. Reload before editing them.';$('#shopsave').disabled=true});
    db.collection('products').onSnapshot(s=>{items=sortItems(s.docs.map(d=>({...d.data(),id:d.id})));
-    emptyDb=!items.length;if(emptyDb)items=SAMPLES.map(p=>({...p}));$('#seedBtn').hidden=!emptyDb;render()},e=>{console.warn('Firestore products unavailable:',e&&e.code);items=SAMPLES.map(p=>({...p}));emptyDb=false;$('#seedBtn').hidden=true;
+    emptyDb=!items.length;if(emptyDb)items=cleared?[]:SAMPLES.map(p=>({...p}));$('#seedBtn').hidden=!emptyDb;render()},e=>{console.warn('Firestore products unavailable:',e&&e.code);items=SAMPLES.map(p=>({...p}));emptyDb=false;$('#seedBtn').hidden=true;
      $('#anote').textContent='The database could not be reached, so the starter collection is shown. In Firebase, check that Firestore is created and the rules are published.';render()});
    firebase.auth().onAuthStateChanged(async u=>{
     acct={user:u,prof:null};
@@ -772,9 +774,26 @@ $('#atForm').addEventListener('submit',async e=>{
  finally{$('#atGo').disabled=false}
 });
 
+$('#delAll').onclick=async()=>{
+ const real=db?items.filter(p=>!emptyDb):items;
+ if(!real.length){$('#msg').textContent='There is no clothing to delete.';return}
+ const a=prompt('This removes all '+real.length+' pieces from the site for every visitor. Orders already received are kept.\n\nType DELETE to confirm.');
+ if(a===null)return;
+ if(a.trim()!=='DELETE'){$('#msg').textContent='Nothing deleted. You need to type DELETE.';return}
+ $('#delAll').disabled=true;$('#msg').textContent='Deleting…';
+ try{
+  if(db){
+   const ids=real.map(p=>p.id);
+   for(let i=0;i<ids.length;i+=400){const b=db.batch();ids.slice(i,i+400).forEach(id=>b.delete(db.collection('products').doc(id)));await b.commit()}
+   await db.doc('settings/shop').set({catalogCleared:true},{merge:true});
+  }else{items=[];saveLocal();render()}
+  resetForm();$('#msg').textContent='All clothing deleted. Add new pieces below.';
+ }catch{$('#msg').textContent='Not all pieces were deleted. Sign in as IT admin and try again.'}
+ $('#delAll').disabled=false;
+};
 $('#seedBtn').onclick=async()=>{
  if(!db||!emptyDb)return;const b=db.batch();SAMPLES.forEach(p=>b.set(db.collection('products').doc(p.id),p));
- try{await b.commit();$('#msg').textContent='Starter collection saved.'}catch{$('#msg').textContent='Not saved. Sign in as IT admin and try again.'}
+ try{await b.commit();await db.doc('settings/shop').set({catalogCleared:false},{merge:true});$('#msg').textContent='Starter collection saved.'}catch{$('#msg').textContent='Not saved. Sign in as IT admin and try again.'}
 };
 /* admin */
 const form=$('#form');
