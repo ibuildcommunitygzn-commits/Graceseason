@@ -388,8 +388,8 @@ label.radio input{margin-top:5px}label.radio small{display:block;color:var(--mut
   <div class="panel">
     <div class="top"><h2 id="atitle">Manage clothing</h2><button class="btn" id="aclose">Close</button></div>
     <p class="note" id="anote"></p>
-    <button class="btn solid" id="seedBtn" hidden style="margin-bottom:14px">Save the starter collection to the database</button>
-    <button class="btn" id="delAll" style="margin:0 0 14px;border-color:#a4241b;color:#a4241b">Delete all clothing</button>
+    <button class="btn solid" id="seedBtn" hidden style="margin-bottom:14px">Bring back the starter collection (its photos need the img folder)</button>
+    <button class="btn" id="delAll" style="margin:0 0 14px;border-color:#a4241b;color:#a4241b">Delete all clothing and start fresh</button>
     <details class="shop"><summary>WhatsApp and payment details</summary>
       <form id="shopform">
         <label class="wide">WhatsApp number for orders<input name="whatsapp" inputmode="tel" maxlength="20" placeholder="024 000 0000 or +233 24 000 0000"></label>
@@ -404,6 +404,13 @@ label.radio input{margin-top:5px}label.radio small{display:block;color:var(--mut
         <button class="btn solid wide" type="submit" id="shopsave">Save shop details</button>
         <p class="wide" id="shopmsg" role="status"></p>
       </form></details>
+    <details class="shop"><summary>Logo and Bright pictures</summary>
+      <div id="brandbox">
+      <div style="display:flex;align-items:center;gap:12px;margin:12px 0;flex-wrap:wrap"><img id="pv-brandLogo" alt="" style="width:56px;height:56px;object-fit:contain;background:#eceeea;border-radius:8px"><label style="flex:1;min-width:180px;display:grid;gap:4px;font-weight:600;font-size:14px">Logo (header and footer)<input type="file" accept="image/png,image/jpeg,image/webp" data-brand="brandLogo"></label><button type="button" class="btn" data-brandx="brandLogo">Remove</button></div>
+      <div style="display:flex;align-items:center;gap:12px;margin:12px 0;flex-wrap:wrap"><img id="pv-brandBright" alt="" style="width:56px;height:56px;object-fit:contain;background:#eceeea;border-radius:8px"><label style="flex:1;min-width:180px;display:grid;gap:4px;font-weight:600;font-size:14px">Bright, full picture (chat button)<input type="file" accept="image/png,image/jpeg,image/webp" data-brand="brandBright"></label><button type="button" class="btn" data-brandx="brandBright">Remove</button></div>
+      <div style="display:flex;align-items:center;gap:12px;margin:12px 0;flex-wrap:wrap"><img id="pv-brandHead" alt="" style="width:56px;height:56px;object-fit:contain;background:#eceeea;border-radius:8px"><label style="flex:1;min-width:180px;display:grid;gap:4px;font-weight:600;font-size:14px">Bright, small round face (chat window)<input type="file" accept="image/png,image/jpeg,image/webp" data-brand="brandHead"></label><button type="button" class="btn" data-brandx="brandHead">Remove</button></div>
+      <p class="note">Pick a picture and it replaces the old one straight away. A square image with a transparent background works best. Pictures are shrunk automatically before saving.</p>
+      <p id="brandmsg" role="status"></p></div></details>
     <h3 class="sub">Add or edit clothing</h3>
     <form id="form">
       <label class="wide">Name<input name="name" required maxlength="60"></label>
@@ -618,7 +625,7 @@ function showPay(){
 }
 function fillShop(){const f=$('#shopform');if(f.contains(document.activeElement))return;for(const el of f.elements)if(el.name)el.value=shop[el.name]??''}
 let cleared=false;
-function applyShop(v){shop=v||{};cleared=!!shop.catalogCleared;if(emptyDb&&cleared){items=[];render()}fillShop();paintContact();if(!$('#viewer').hidden&&current){updateOrder();showPay()}}
+function applyShop(v){shop=v||{};cleared=!!shop.catalogCleared;if(emptyDb&&cleared){items=[];render()}fillShop();paintBrand();paintContact();if(!$('#viewer').hidden&&current){updateOrder();showPay()}}
 function logOrder(){
  if(!db||!current)return;
  const n=qty(),pr=Number(current.price)||0;
@@ -694,7 +701,7 @@ async function init(){
  }
  if(!db){
   $('#anote').textContent='Practice mode: Firebase is not connected, so changes are kept only in this browser.';
-  items=localItems();render();
+  items=localItems();render();$('#seedBtn').hidden=items.length>0;
   try{applyShop(JSON.parse(localStorage.getItem(KEY+'-shop')))}catch{}
   canAdmin=true;
  }
@@ -774,6 +781,39 @@ $('#atForm').addEventListener('submit',async e=>{
  finally{$('#atGo').disabled=false}
 });
 
+/* logo and Bright pictures, uploaded from Admin */
+const BR={brandLogo:{def:'img/logo.png',max:400},brandBright:{def:'img/bright.webp',max:420},brandHead:{def:'img/bright-head.webp',max:160}};
+function paintBrand(){
+ document.querySelectorAll('img').forEach(im=>{const d=im.dataset.def||im.getAttribute('src');const k=Object.keys(BR).find(x=>BR[x].def===d);if(!k)return;im.dataset.def=d;const want=shop[k]||d;if(im.getAttribute('src')!==want)im.setAttribute('src',want)});
+ Object.keys(BR).forEach(k=>{const p=$('#pv-'+k);if(p){if(shop[k])p.setAttribute('src',shop[k]);else p.removeAttribute('src')}});
+}
+new MutationObserver(paintBrand).observe(document.body,{childList:true,subtree:true});
+async function shrinkImg(file,max){
+ const url=URL.createObjectURL(file);
+ const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url});
+ const r=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight));
+ const c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*r));c.height=Math.max(1,Math.round(im.naturalHeight*r));
+ c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);
+ let out=c.toDataURL('image/webp',.85);if(out.length>300000)out=c.toDataURL('image/webp',.6);
+ return out;
+}
+async function saveBrand(patch,okMsg){
+ const m=$('#brandmsg');m.textContent='Saving…';
+ try{
+  if(db)await db.doc('settings/shop').set(patch,{merge:true});
+  else{let cur={};try{cur=JSON.parse(localStorage.getItem(KEY+'-shop'))||{}}catch{}localStorage.setItem(KEY+'-shop',JSON.stringify({...cur,...patch}))}
+  applyShop({...shop,...patch});m.textContent=okMsg;
+ }catch{m.textContent='Not saved. Sign in as IT admin and try again.'}
+}
+$('#brandbox').addEventListener('change',async e=>{
+ const k=e.target.dataset&&e.target.dataset.brand,f=e.target.files&&e.target.files[0];if(!k||!f)return;
+ try{const data=await shrinkImg(f,BR[k].max);await saveBrand({[k]:data},'Picture saved.')}
+ catch{$('#brandmsg').textContent='That file could not be read as a picture.'}
+ e.target.value='';
+});
+$('#brandbox').addEventListener('click',e=>{const k=e.target.dataset&&e.target.dataset.brandx;if(k)saveBrand({[k]:''},'Back to the original picture.')});
+paintBrand();
+
 $('#delAll').onclick=async()=>{
  const real=db?items.filter(p=>!emptyDb):items;
  if(!real.length){$('#msg').textContent='There is no clothing to delete.';return}
@@ -786,13 +826,14 @@ $('#delAll').onclick=async()=>{
    const ids=real.map(p=>p.id);
    for(let i=0;i<ids.length;i+=400){const b=db.batch();ids.slice(i,i+400).forEach(id=>b.delete(db.collection('products').doc(id)));await b.commit()}
    await db.doc('settings/shop').set({catalogCleared:true},{merge:true});
-  }else{items=[];saveLocal();render()}
+  }else{items=[];saveLocal();render();$('#seedBtn').hidden=false}
   resetForm();$('#msg').textContent='All clothing deleted. Add new pieces below.';
  }catch{$('#msg').textContent='Not all pieces were deleted. Sign in as IT admin and try again.'}
  $('#delAll').disabled=false;
 };
 $('#seedBtn').onclick=async()=>{
- if(!db||!emptyDb)return;const b=db.batch();SAMPLES.forEach(p=>b.set(db.collection('products').doc(p.id),p));
+ if(!db){items=SAMPLES.map(p=>({...p}));saveLocal();render();$('#seedBtn').hidden=true;$('#msg').textContent='Starter collection is back.';return}
+ if(!emptyDb)return;const b=db.batch();SAMPLES.forEach(p=>b.set(db.collection('products').doc(p.id),p));
  try{await b.commit();await db.doc('settings/shop').set({catalogCleared:false},{merge:true});$('#msg').textContent='Starter collection saved.'}catch{$('#msg').textContent='Not saved. Sign in as IT admin and try again.'}
 };
 /* admin */
