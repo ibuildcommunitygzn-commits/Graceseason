@@ -693,7 +693,7 @@ async function init(){
    $('#anote').textContent='Changes save to the shared database and appear for every visitor.';
    db.doc('settings/shop').onSnapshot(d=>applyShop(d.data()),()=>{$('#shopmsg').textContent='Shop details could not load. Reload before editing them.';$('#shopsave').disabled=true});
    db.collection('products').onSnapshot(s=>{items=sortItems(s.docs.map(d=>({...d.data(),id:d.id})));
-    emptyDb=!items.length;if(emptyDb)items=cleared?[]:SAMPLES.map(p=>({...p}));$('#seedBtn').hidden=!emptyDb;render()},e=>{console.warn('Firestore products unavailable:',e&&e.code);items=SAMPLES.map(p=>({...p}));emptyDb=false;$('#seedBtn').hidden=true;
+    emptyDb=!items.length;$('#seedBtn').hidden=!emptyDb;render()},e=>{console.warn('Firestore products unavailable:',e&&e.code);items=[];emptyDb=false;$('#seedBtn').hidden=true;
      $('#anote').textContent='The database could not be reached, so the starter collection is shown. In Firebase, check that Firestore is created and the rules are published.';render()});
    firebase.auth().onAuthStateChanged(async u=>{
     acct={user:u,prof:null};
