@@ -425,7 +425,7 @@ label.radio input{margin-top:5px}label.radio small{display:block;color:var(--mut
       <label class="check wide"><input type="checkbox" id="cutout" checked>Remove the white background from the photo</label>
       <label class="wide">Model photos: people wearing it (up to 4). Customers see them when they open the piece.<input type="file" id="models" accept="image/png,image/jpeg,image/webp" multiple></label>
       <div class="wide" id="modelList" aria-live="polite"></div>
-      <label class="check wide"><input type="checkbox" name="hero">Use the first model photo in the top slideshow</label>
+      <input type="checkbox" name="hero" hidden checked><p class="wide note">Every model photo you add appears in the top slideshow and changes automatically.</p>
       <label>Drawing, if there is no photo<select name="style"><option value="gown">Gown</option><option value="dress">Day dress</option><option value="kaftan">Kaftan</option><option value="shirt">Shirt</option><option value="jacket">Jacket</option><option value="trousers">Trousers</option><option value="skirt">Skirt</option></select></label>
       <label>Drawing colour<input name="color" type="color" value="#14532d"></label>
       <div class="wide" id="thumb"></div>
@@ -514,13 +514,15 @@ function showSlide(i){
 }
 function autoplay(){clearInterval(stimer);if(calm||slides.length<2)return;stimer=setInterval(()=>{if(!holdHero&&!document.hidden)showSlide(si+1)},5500)}
 function buildHero(){
- const list=items.filter(p=>p.hero&&slideSrc(p)).sort((a,b)=>(a.order||0)-(b.order||0)).slice(0,8);
- const key=list.map(p=>p.id+':'+slideSrc(p).length).join('|');
+ const list=[];
+ [...items].sort((a,b)=>(a.order||0)-(b.order||0)).forEach(p=>{(Array.isArray(p.gallery)?p.gallery:[]).map(safeImg).filter(Boolean).forEach(src=>list.push({p,src}))});
+ list.splice(30);
+ const key=list.map(s=>s.p.id+':'+s.src.length+s.src.slice(-16)).join('|');
  if(key===slideKey&&$('#slides').children.length)return;slideKey=key;
- slides=list.length?list.map(p=>({p,src:slideSrc(p)})):[{p:null,src:''}];
+ slides=list.length?list:[{p:null,src:''}];
  $('#slides').replaceChildren(...slides.map(s=>{const d=document.createElement('div');d.className='slide';
   if(s.src){const im=new Image();im.src=s.src;im.alt=s.p.name+', worn by a model';d.append(im)}
-  else d.innerHTML='<div class="ph"><img src="img/logo.png" alt=""><span>Model photos show here. In Admin, add model photos to a piece and tick the slideshow box.</span></div>';return d}));
+  else d.innerHTML='<div class="ph"><img src="img/logo.png" alt=""><span>Model photos show here. In Admin, add model photos to a piece and they join the slideshow.</span></div>';return d}));
  $('#sdots').replaceChildren(...slides.map((s,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label','Show slide '+(i+1));b.onclick=()=>{showSlide(i);autoplay()};return b}));
  $('#sdots').hidden=$('#sprev').hidden=$('#snext').hidden=slides.length<2;
  si=Math.min(si,slides.length-1);showSlide(si);autoplay();
