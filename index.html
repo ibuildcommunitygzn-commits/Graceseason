@@ -99,17 +99,6 @@ section.block{padding:clamp(40px,6vw,72px) var(--pad) 0;scroll-margin-top:70px}
 .filters button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
 #gridNote{text-align:center;font-size:14px;color:var(--muted);margin-top:12px}
 .empty{grid-column:1/-1;text-align:center;padding:60px 16px;color:var(--muted)}
-#banners{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding:clamp(40px,6vw,72px) var(--pad) 0}
-.banner{position:relative;display:flex;align-items:center;min-height:210px;border:0;border-radius:4px;overflow:hidden;background:var(--black);color:#fff;text-align:left;padding:0}
-.banner:nth-child(2){background:var(--green)}
-.banner span{position:relative;z-index:2;display:flex;flex-direction:column;gap:6px;padding:26px;max-width:62%}
-.banner b{font-size:clamp(20px,2vw,26px);font-weight:800;letter-spacing:.04em;text-transform:uppercase;line-height:1.1}
-.banner i{font-style:normal;font-size:14px;color:#d5ddd6}
-.banner u{text-decoration:none;align-self:flex-start;margin-top:10px;background:#fff;color:var(--black);border-radius:3px;padding:8px 18px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
-.banner:hover u{background:var(--leaf)}
-.banner img{position:absolute;right:0;top:0;width:50%;height:100%;object-fit:cover;object-position:top}
-.banner img.logo{object-fit:contain;padding:22px;opacity:.9}
-@media (max-width:900px){#banners{grid-template-columns:1fr}}
 #worn-sec{background:var(--black);color:#fff;margin-top:clamp(40px,6vw,72px);padding:26px var(--pad)}
 #worn-sec h2{font-weight:800;font-size:16px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:14px}
 #worn{display:flex;gap:10px;overflow-x:auto;scrollbar-width:thin}
@@ -248,6 +237,22 @@ label.radio input{margin-top:5px}label.radio small{display:block;color:var(--mut
 .slidelink{position:absolute;inset:0;background:none;border:0;cursor:pointer;z-index:1}
 .slidelink[hidden]{display:none}
 @media(max-width:700px){#slides .ph span{display:none}#slides .ph img{opacity:.25}}
+
+/* easier scrolling on phones */
+@media (max-width:760px){
+ header.site{position:static}
+ .hero{height:470px}
+ section.block{padding-top:30px}
+ .sectitle h2{font-size:18px}
+ .tiles,.row{scroll-snap-type:x proximity;overscroll-behavior-x:contain;padding-top:16px}
+ .tile,.row .card{flex-basis:44vw}
+ .filters{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;margin-inline:calc(var(--pad) * -1);padding:2px var(--pad);scrollbar-width:none}
+ .filters::-webkit-scrollbar{display:none}
+ .filters button{flex:none;white-space:nowrap}
+ .grid{grid-template-columns:1fr 1fr;gap:18px 12px;padding-top:16px}
+ #worn-sec{margin-top:30px}
+ footer{padding-top:30px}
+}
 </style>
 </head>
 <body>
@@ -290,8 +295,6 @@ label.radio input{margin-top:5px}label.radio small{display:block;color:var(--mut
     <div class="sectitle split"><h2>Trending now</h2><div class="arrows"><button class="arrow" id="tprev" aria-label="Scroll back">‹</button><button class="arrow" id="tnext" aria-label="Scroll forward">›</button></div></div>
     <div class="row" id="trend"></div>
   </section>
-
-  <div id="banners"></div>
 
   <section class="block" id="shop">
     <div class="sectitle"><h2>Shop all clothing</h2></div>
@@ -556,18 +559,10 @@ function buildWorn(){
  $('#worn').replaceChildren(...row.map(({p,u})=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label','View '+p.name);b.innerHTML=`<img src="${esc(u)}" alt="${esc(p.name)}, worn by a model" loading="lazy">`;b.onclick=()=>openViewer(p,b);return b}));
 }
 
-/* banners and footer */
+/* footer */
 function buildFooter(){
  const cats=[...new Set(items.map(p=>p.category).filter(Boolean))];
- const ban=[['The Resurrection','Latest collection'],['The Cross','Zip polos']].filter(([c])=>cats.includes(c));
- $('#banners').replaceChildren(...ban.map(([c,t])=>{
-  const p=items.find(x=>x.category===c),m=items.filter(x=>x.category===c).map(photos).find(a=>a.length),img=m?m[0]:safeImg(p?.image);
-  const b=document.createElement('button');b.type='button';b.className='banner';
-  b.innerHTML=`<span><b>${esc(c)}</b><i>${esc(t)}</i><u>Explore</u></span>${img?`<img src="${esc(img)}" alt="" loading="lazy">`:''}`;
-  b.onclick=()=>goShop(c);return b}));
- const how=document.createElement('button');how.type='button';how.className='banner how';how.innerHTML='<span><b>Order on WhatsApp</b><i>We confirm your total, then you pay by MoMo or bank</i><u>How to order</u></span><img class="logo" src="img/logo.png" alt="">';how.onclick=()=>{bOpen(true);bAsk('How do I order?')};
- $('#banners').append(how);
- $('#fshop').replaceChildren(...cats.slice(0,6).map(c=>{const li=document.createElement('li'),a=document.createElement('a');a.href='#shop';a.textContent=c;a.onclick=e=>{e.preventDefault();goShop(c)};li.append(a);return li}));
+  $('#fshop').replaceChildren(...cats.slice(0,6).map(c=>{const li=document.createElement('li'),a=document.createElement('a');a.href='#shop';a.textContent=c;a.onclick=e=>{e.preventDefault();goShop(c)};li.append(a);return li}));
 }
 function paintContact(){const n=waNumber(shop.whatsapp),a=$('#fwa');a.hidden=!n;if(n)a.href='https://wa.me/'+n}
 $('#fask').onclick=e=>{e.preventDefault();bOpen(true)};
@@ -837,7 +832,7 @@ $('#logoFile').onchange=async e=>{
   const data=await shrinkImg(f,400);
   if(db)await db.doc('settings/shop').set({brandLogo:data},{merge:true});
   else{let cur={};try{cur=JSON.parse(localStorage.getItem(KEY+'-shop'))||{}}catch{}localStorage.setItem(KEY+'-shop',JSON.stringify({...cur,brandLogo:data}))}
-  applyShop({...shop,brandLogo:data});say('Logo inserted. It now shows in the header, the footer and the How to order banner.');
+  applyShop({...shop,brandLogo:data});say('Logo inserted. It now shows in the header and the footer.');
  }catch(err){say(err&&err.code?why(err):'That file could not be read as a picture.')}
  e.target.value='';
 };
