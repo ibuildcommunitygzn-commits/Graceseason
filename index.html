@@ -137,10 +137,11 @@ footer p{font-size:14px;color:var(--muted);max-width:34ch;margin-top:12px}
 #viewer.open #veil{opacity:1}
 .sheet{position:relative;min-height:100%;max-width:1060px;margin:auto;display:grid;grid-template-columns:1.1fr 1fr;gap:clamp(16px,4vw,48px);align-items:center;padding:64px 24px 32px}
 .stagecol{display:flex;flex-direction:column;gap:14px;min-width:0}
-#forward{height:min(70vh,620px);transform-origin:50% 50%;position:relative;background:var(--grey);border-radius:6px}
-#forward .garment{filter:none;padding:12px}
+#forward{height:min(70vh,620px);transform-origin:50% 50%;position:relative;background:var(--grey);border-radius:6px;overflow:hidden}
+#forward .garment{display:block;width:100%;height:100%;filter:none;padding:12px}
 #forward img.shot{width:100%;height:100%;object-fit:contain;border-radius:6px}
-#thumbs{display:flex;gap:8px;overflow-x:auto;padding:4px;justify-content:safe center}
+#thumbs{display:flex;gap:8px;overflow-x:auto;padding:4px;justify-content:safe center;position:relative;z-index:1}
+#thumbs[hidden]{display:none}
 #thumbs button{flex:none;width:62px;height:72px;padding:2px;border:2px solid transparent;border-radius:6px;background:#fff;overflow:hidden}
 #thumbs button[aria-pressed=true]{border-color:var(--leaf)}
 #thumbs img{width:100%;height:100%;object-fit:cover;border-radius:4px}
