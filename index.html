@@ -406,6 +406,7 @@ label.radio input{margin-top:5px}label.radio small{display:block;color:var(--mut
         <label class="radio"><input type="radio" name="kind" value="customer" checked><span><b>A customer</b><small>Order clothes. Ready straight away.</small></span></label>
         <label class="radio"><input type="radio" name="kind" value="executive"><span><b>An executive</b><small>Sales, orders, stock and expenses. The IT admin must approve you first.</small></span></label>
       </fieldset>
+      <label id="atCodeWrap" hidden>Executive code<input id="atCode" maxlength="40" autocomplete="off" placeholder="The code the IT admin gave you"></label>
       <label id="atNameWrap" hidden>Full name<input id="atName" maxlength="80" autocomplete="name"></label>
       <label id="atPhoneWrap" hidden>Phone (optional)<input id="atPhone" type="tel" maxlength="20" autocomplete="tel"></label>
       <label>Email<input id="atEmail" type="email" autocomplete="email" required></label>
@@ -442,6 +443,16 @@ label.radio input{margin-top:5px}label.radio small{display:block;color:var(--mut
         <button class="btn solid wide" type="submit" id="shopsave">Save shop details</button>
         <p class="wide" id="shopmsg" role="status"></p>
       </form></details>
+    <details class="shop"><summary>Executive sign-up link and code</summary>
+      <div style="display:grid;gap:10px;margin-top:10px">
+        <p class="note" id="execState"></p>
+        <label>New executive code<input id="execCode" maxlength="40" autocomplete="off" placeholder="At least 8 characters"></label>
+        <div class="actions"><button class="btn solid" type="button" id="execSave">Save code</button><button class="btn" type="button" id="execOff">Turn off executive sign-up</button></div>
+        <label>Link to send to executives<input id="execLink" readonly></label>
+        <button class="btn" type="button" id="execCopy">Copy link</button>
+        <p class="note">Send the link and the code to each executive separately. They must open the link and type the code to register. You still approve every executive before they can see sales. Use a code that is hard to guess, and write it down: it cannot be shown again after saving.</p>
+        <p id="execMsg" role="status"></p>
+      </div></details>
     <details class="shop"><summary>Logo</summary>
       <div id="brandbox">
       <div style="display:flex;align-items:center;gap:12px;margin:12px 0;flex-wrap:wrap"><img id="pv-brandLogo" alt="" style="width:56px;height:56px;object-fit:contain;background:#eceeea;border-radius:8px"><label style="flex:1;min-width:180px;display:grid;gap:4px;font-weight:600;font-size:14px">Logo (header and footer)<input type="file" accept="image/png,image/jpeg,image/webp" data-brand="brandLogo"></label><button type="button" class="btn" data-brandx="brandLogo">Remove</button></div>
@@ -664,7 +675,7 @@ function showPay(){
 }
 function fillShop(){const f=$('#shopform');if(f.contains(document.activeElement))return;for(const el of f.elements)if(el.name)el.value=shop[el.name]??''}
 let cleared=false;
-function applyShop(v){shop=v||{};cleared=!!shop.catalogCleared;if(emptyDb&&cleared){items=[];render()}fillShop();paintBrand();paintContact();if(!$('#viewer').hidden&&current){updateOrder();showPay()}if(dOpen)updateFoot()}
+function applyShop(v){shop=v||{};cleared=!!shop.catalogCleared;if(emptyDb&&cleared){items=[];render()}fillShop();paintBrand();paintContact();paintExec();if(!$('#viewer').hidden&&current){updateOrder();showPay()}if(dOpen)updateFoot()}
 function logOrder(){
  if(!db||!current)return;
  const n=qty(),pr=Number(current.price)||0;
@@ -674,7 +685,7 @@ $('#wa').addEventListener('click',logOrder);
 ['#osize','#oqty','#oname','#oplace'].forEach(q=>$(q).addEventListener('input',updateOrder));
 $('#shopform').addEventListener('submit',async e=>{
  e.preventDefault();
- const v=Object.fromEntries([...new FormData(e.target)].map(([k,x])=>[k,clean(x)]));
+ const v=Object.fromEntries([...new FormData(e.target)].map(([k,x])=>[k,clean(x)]));if(shop.execCodeHash!==undefined)v.execCodeHash=shop.execCodeHash;
  if(v.whatsapp&&!waNumber(v.whatsapp)){$('#shopmsg').textContent='Not saved. Check the WhatsApp number. For numbers outside Ghana, include the country code.';return}
  $('#shopsave').disabled=true;$('#shopmsg').textContent='Saving…';
  try{
@@ -937,7 +948,7 @@ function paintAccount(){
  $('#signBtn').textContent=u?'Sign out':'Sign in';
  if(p?.role==='executive'&&p.status==='pending'&&!sessionStorage.getItem('gs-pend')){sessionStorage.setItem('gs-pend','1');openAcct('in');$('#atMsg').className='ok';$('#atMsg').textContent='Signed in. Your executive registration is waiting for the IT admin to approve it.'}
  if(u&&p?.name&&!$('#oname').value)$('#oname').value=p.name;
- if(u&&!p&&!creating&&db&&$('#acct').dataset.mode!=='finish'){openAcct('in');setAcct('finish');$('#atName').value=u.displayName||'';$('#atMsg').textContent='Choose how you are using Graceseason to finish your account.'}
+ if(u&&!p&&!creating&&db&&$('#acct').dataset.mode!=='finish'){openAcct('in');setAcct('finish');$('#atName').value=u.displayName||'';$('#atMsg').textContent=staffMode?'Choose how you are using Graceseason to finish your account.':'Add your name to finish your account.'}
 }
 function openAcct(m){
  if(!db){alert('Accounts need Firebase connected. Add your keys to firebase-config.js.');return}
@@ -962,7 +973,7 @@ function setAcct(m){
  $('.atabs').hidden=fin;
  $('#atTitle').textContent=fin?'Finish sign up':up?'Create account':'Sign in';
  $('#atGo').textContent=fin?'Finish':up?'Sign up':'Sign in';
- ['atType','atNameWrap','atPhoneWrap'].forEach(i=>$('#'+i).hidden=!(up||fin));
+ ['atNameWrap','atPhoneWrap'].forEach(i=>$('#'+i).hidden=!(up||fin));$('#atType').hidden=!(staffMode&&(up||fin));syncKind();
  [$('#atEmail').parentElement,$('#atPass').parentElement,$('#atOr'),$('#atGoogle')].forEach(el=>el.hidden=fin);
  $('#atPass').autocomplete=up?'new-password':'current-password';$('#atMsg').textContent='';$('#atMsg').className='';$('#acct').dataset.mode=m}
 async function googleGo(){
@@ -982,11 +993,12 @@ $('#footJoin').onclick=e=>{e.preventDefault();openAcct('up')};
 $('#atForm').addEventListener('submit',async e=>{
  e.preventDefault();const mode=$('#acct').dataset.mode,msg=$('#atMsg');msg.className='';msg.textContent='';
  const kind=$('#atForm').elements.kind.value,name=clean($('#atName').value);
- const mk=email=>({name,email,phone:clean($('#atPhone').value),role:kind,status:kind==='executive'?'pending':'approved',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+ const mk=email=>({name,email,phone:clean($('#atPhone').value),role:(kind==='executive'&&staffMode)?'executive':'customer',status:(kind==='executive'&&staffMode)?'pending':'approved',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
  const done=prof=>{acct.prof=prof;paintAccount();
   if(kind==='executive'){msg.className='ok';msg.textContent='Registered. The IT admin must approve you before you can see sales.';sessionStorage.setItem('gs-pend','1')}else closeAcct()};
  $('#atGo').disabled=true;
  try{
+  if(mode!=='in'&&kind==='executive'&&!(await execOk()))return;
   if(mode==='finish'){
    if(!name){msg.textContent='Enter your full name.';return}
    const u=firebase.auth().currentUser,prof=mk(u.email||'');await db.doc('users/'+u.uid).set(prof);done(prof);return}
@@ -1001,6 +1013,51 @@ $('#atForm').addEventListener('submit',async e=>{
  }catch(err){creating=false;msg.textContent=errText(err)}
  finally{$('#atGo').disabled=false}
 });
+
+/* executive sign-up: special link plus a code */
+const staffMode=new URLSearchParams(location.search).get('join')==='staff';
+function syncKind(){const k=$('#atForm').elements.kind.value,up=$('#acct').dataset.mode!=='in';$('#atCodeWrap').hidden=!(staffMode&&up&&k==='executive')}
+$('#atForm').addEventListener('change',e=>{if(e.target.name==='kind')syncKind()});
+async function hashCode(c){
+ if(!(globalThis.crypto&&crypto.subtle))throw new Error('no crypto');
+ const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('graceseason-exec:'+clean(c).toLowerCase()));
+ return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+async function execOk(){
+ const msg=$('#atMsg');
+ if(!staffMode){msg.textContent='Executive sign-up needs the special link from the IT admin.';return false}
+ const tries=+sessionStorage.getItem('gs-ex-try')||0;
+ if(tries>=5){msg.textContent='Too many wrong codes. Try again later or ask the IT admin.';return false}
+ if(!shop.execCodeHash){msg.textContent='Executive sign-up is not open right now. Ask the IT admin.';return false}
+ const c=clean($('#atCode').value);
+ if(!c){msg.textContent='Enter the executive code the IT admin gave you.';return false}
+ let h='';try{h=await hashCode(c)}catch{msg.textContent='This needs a secure (https) connection.';return false}
+ if(h!==shop.execCodeHash){sessionStorage.setItem('gs-ex-try',tries+1);msg.textContent='That code is not right. Check it with the IT admin.';return false}
+ return true;
+}
+function paintExec(){
+ const on=!!shop.execCodeHash;
+ $('#execState').textContent=on?'Executive sign-up is ON. Executives need the link and the code.':'Executive sign-up is OFF. Nobody can register as an executive until you save a code.';
+ $('#execLink').value=location.origin&&location.origin!=='null'?location.origin+location.pathname+'?join=staff':location.href.split(/[?#]/)[0]+'?join=staff';
+}
+async function saveShopPart(part){
+ if(db)await db.doc('settings/shop').set(part,{merge:true});
+ else{const v={...shop,...part};localStorage.setItem(KEY+'-shop',JSON.stringify(v));applyShop(v)}
+}
+$('#execSave').onclick=async()=>{
+ const c=clean($('#execCode').value),m=$('#execMsg');m.textContent='';
+ if(c.length<8){m.textContent='Use at least 8 characters so it is hard to guess.';return}
+ try{await saveShopPart({execCodeHash:await hashCode(c)});$('#execCode').value='';m.textContent='Saved. Executive sign-up is on. Write the code down now.'}
+ catch{m.textContent='Not saved. Check your access and try again.'}
+};
+$('#execOff').onclick=async()=>{
+ const m=$('#execMsg');m.textContent='';
+ try{await saveShopPart({execCodeHash:''});m.textContent='Executive sign-up is off.'}catch{m.textContent='Not saved. Check your access and try again.'}
+};
+$('#execCopy').onclick=async()=>{
+ const m=$('#execMsg');try{await navigator.clipboard.writeText($('#execLink').value);m.textContent='Link copied.'}catch{$('#execLink').select();m.textContent='Press Ctrl+C to copy the selected link.'}
+};
+if(staffMode)setTimeout(()=>{if(db&&!acct.user&&$('#acct').hidden){openAcct('up');$('#atForm').elements.kind.value='executive';syncKind();$('#atName').focus()}},700);
 
 /* logo, uploaded from Admin */
 const BR={brandLogo:{def:'img/logo.png',max:400}};
